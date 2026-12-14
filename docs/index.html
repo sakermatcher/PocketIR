@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0b0f0c">
+  <title>PocketIR</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div>
+      <div class="brand"><span class="brand-mark"></span>PocketIR</div>
+      <div class="subtitle">ESP32 universal IR remote</div>
+    </div>
+    <div class="connection-box">
+      <span id="connectionDot" class="dot"></span>
+      <span id="connectionText">Not connected</span>
+    </div>
+  </header>
+
+  <main>
+    <section class="card hero">
+      <div>
+        <h1>Your pocket universal remote</h1>
+        <p>Connect to the ESP32 over Bluetooth LE, then control TVs, LEDs, speakers, and learned devices without sharing a Wi-Fi network.</p>
+        <p id="bluetoothWarning" class="warning hidden">Web Bluetooth is not available in this browser. On iPhone, open this HTTPS page inside <strong>Bluefy</strong>. On desktop, use Chrome or Edge.</p>
+      </div>
+      <div class="hero-actions">
+        <button id="connectButton" class="primary">Connect ESP32</button>
+        <button id="disconnectButton" disabled>Disconnect</button>
+        <button id="pingButton" disabled>Ping</button>
+        <button id="learnButton" disabled>Start learning</button>
+      </div>
+    </section>
+
+    <section class="layout">
+      <aside class="card">
+        <div class="section-heading">
+          <h2>Groups</h2>
+          <button id="addGroupButton" class="small">+ Group</button>
+        </div>
+        <div id="groupList" class="group-list"></div>
+
+        <div class="section-heading spaced">
+          <h2>Devices</h2>
+        </div>
+        <div id="deviceList" class="device-list"></div>
+      </aside>
+
+      <section class="card remote-card">
+        <div class="section-heading">
+          <div>
+            <h2 id="remoteTitle">No device selected</h2>
+            <p id="remoteMeta" class="muted">Add a sample remote or create a custom one.</p>
+          </div>
+          <button id="deleteDeviceButton" class="danger small" disabled>Delete device</button>
+        </div>
+        <div id="remoteGrid" class="remote-grid"></div>
+        <p class="hint">Tip: press and hold volume, channel, or brightness buttons to repeat.</p>
+      </section>
+    </section>
+
+    <section class="layout lower">
+      <section class="card">
+        <h2>Sample library</h2>
+        <p class="muted">Starter remotes, plus import any Flipper-IRDB <code>.ir</code> file (NEC, NECext, Samsung32, Sony SIRC, and raw signals) straight into the selected group.</p>
+        <div class="button-row">
+          <label class="file-button">
+            Import .ir remote(s)
+            <input id="flipperImportInput" type="file" accept=".ir,text/plain" multiple>
+          </label>
+        </div>
+        <label>
+          Search
+          <input id="librarySearch" type="search" placeholder="TV, Samsung, LED, speaker...">
+        </label>
+        <div id="libraryList" class="library-list"></div>
+      </section>
+
+      <section class="card">
+        <h2>Learn / identify</h2>
+        <p class="muted">Start learning, point a physical remote at the receiver, and press a button. PocketIR will check the sample library for a protocol/code match.</p>
+        <div id="captureBox" class="capture-box">No capture yet.</div>
+        <div class="button-row">
+          <button id="replayCaptureButton" disabled>Replay capture</button>
+          <button id="saveCaptureButton" disabled>Save as button</button>
+        </div>
+        <label>
+          Button name
+          <input id="captureName" type="text" placeholder="Power, Volume +, Movie mode...">
+        </label>
+        <label>
+          Save into
+          <select id="captureTarget"></select>
+        </label>
+      </section>
+    </section>
+
+    <section class="layout lower">
+      <section class="card">
+        <h2>Custom remote builder</h2>
+        <p class="muted">Create a blank remote, then mix buttons from the library or learned captures.</p>
+        <div class="button-row">
+          <button id="createCustomButton">Create custom remote</button>
+        </div>
+        <label>
+          Library remote
+          <select id="builderRemote"></select>
+        </label>
+        <label>
+          Library button
+          <select id="builderButton"></select>
+        </label>
+        <label>
+          Add to selected device as
+          <input id="builderLabel" type="text" placeholder="Leave blank to keep original label">
+        </label>
+        <button id="addLibraryButton" class="primary">Add button to selected device</button>
+      </section>
+
+      <section class="card">
+        <h2>Backup</h2>
+        <p class="muted">Groups and custom remotes are stored in this browser. Export regularly, especially while testing in Bluefy.</p>
+        <div class="button-row">
+          <button id="exportButton">Export JSON</button>
+          <label class="file-button">
+            Import JSON
+            <input id="importInput" type="file" accept="application/json,.json">
+          </label>
+          <button id="resetButton" class="danger">Reset demo data</button>
+        </div>
+        <h3>Log</h3>
+        <pre id="log" aria-live="polite"></pre>
+      </section>
+    </section>
+  </main>
+
+  <footer>
+    PocketIR MVP · BLE + IR · Library expansion next
+  </footer>
+
+  <script src="flipper-import.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
