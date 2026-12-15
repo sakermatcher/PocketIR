@@ -596,17 +596,33 @@ $('addLibraryButton').addEventListener('click', () => {
   log(`Added ${copied.label} from ${remote.name} to ${device.name}.`);
 });
 
+const SUPPORTED_CAPTURE_PROTOCOLS = ['NEC', 'SONY', 'RC5', 'RC6', 'SAMSUNG', 'LG', 'JVC', 'DENON', 'COOLIX'];
+
+function capturePayload(capture) {
+  const protocol = String(capture.protocol || '').toUpperCase();
+  if (protocol !== 'UNKNOWN' && SUPPORTED_CAPTURE_PROTOCOLS.includes(protocol)) {
+    return {
+      kind: 'protocol',
+      protocol,
+      code: capture.code,
+      bits: capture.bits,
+      repeat: 0
+    };
+  }
+  return {
+    kind: 'raw',
+    carrierKhz: capture.carrierKhz || 38,
+    timings: capture.timings,
+    repeat: 0
+  };
+}
+
 $('replayCaptureButton').addEventListener('click', () => {
   if (!lastCapture) return;
   sendPayload({
     label: 'captured signal',
     action: 'learned',
-    payload: {
-      kind: 'raw',
-      carrierKhz: lastCapture.carrierKhz || 38,
-      timings: lastCapture.timings,
-      repeat: 0
-    }
+    payload: capturePayload(lastCapture)
   });
 });
 
@@ -632,28 +648,12 @@ $('saveCaptureButton').addEventListener('click', () => {
   }
   if (!device) return;
 
-  const useDecoded = lastCapture.protocol !== 'UNKNOWN' &&
-    ['NEC', 'SONY', 'RC5', 'RC6', 'SAMSUNG', 'LG', 'JVC', 'DENON', 'COOLIX'].includes(lastCapture.protocol.toUpperCase());
-
   device.buttons.push({
     id: uid(),
     label,
     icon: '◉',
     action: label.toLowerCase().replace(/[^a-z0-9]+/g, '_'),
-    payload: useDecoded
-      ? {
-          kind: 'protocol',
-          protocol: lastCapture.protocol.toUpperCase(),
-          code: lastCapture.code,
-          bits: lastCapture.bits,
-          repeat: 0
-        }
-      : {
-          kind: 'raw',
-          carrierKhz: lastCapture.carrierKhz || 38,
-          timings: lastCapture.timings,
-          repeat: 0
-        }
+    payload: capturePayload(lastCapture)
   });
   state.selectedGroupId = device.groupId;
   state.selectedDeviceId = device.id;
