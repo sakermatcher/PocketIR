@@ -383,6 +383,14 @@ function queueCommand(message) {
   return sendQueue;
 }
 
+function protocolMinRepeat(protocol) {
+  // Some receivers ignore a lone frame: Coolix ACs expect the command twice
+  // (repeat = 1), and Sony SIRC expects three frames (repeat = 2).
+  if (protocol === 'COOLIX') return 1;
+  if (protocol === 'SONY') return 2;
+  return 0;
+}
+
 function sendPayload(button, isHoldRepeat = false) {
   if (!connected) {
     log('Connect to the ESP32 before sending IR.');
@@ -403,7 +411,10 @@ function sendPayload(button, isHoldRepeat = false) {
         protocol: payload.protocol,
         code: payload.code,
         bits: payload.bits,
-        repeat: isHoldRepeat ? 0 : (payload.repeat || 0)
+        repeat: Math.max(
+          protocolMinRepeat(String(payload.protocol || '').toUpperCase()),
+          isHoldRepeat ? 0 : (payload.repeat || 0)
+        )
       };
   queueCommand(message);
   if (!isHoldRepeat) log(`Sent ${button.label}.`);
@@ -606,7 +617,7 @@ function capturePayload(capture) {
       protocol,
       code: capture.code,
       bits: capture.bits,
-      repeat: 0
+      repeat: protocolMinRepeat(protocol)
     };
   }
   return {
