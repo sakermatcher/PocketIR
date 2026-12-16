@@ -659,3 +659,12 @@ details.card summary { cursor: pointer; font-weight: 750; min-height: 44px; disp
 .find-result .mini-remote .btn-icon { width: 25px; height: 25px; }
 .find-result-text { display: grid; gap: 0.15rem; }
 .find-press { display: inline-block; background: var(--green-dim); border-radius: 999px; padding: 0.1rem 0.55rem; margin: 0.1rem 0; }
+.preset-picker { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 0.55rem; }
+.preset-card {
+  display: grid; justify-items: center; gap: 0.45rem;
+  padding: 0.9rem 0.5rem; border-radius: 18px; min-height: 92px;
+  color: var(--muted); font-weight: 700;
+}
+.preset-card .btn-icon { width: 32px; height: 32px; }
+.preset-card.selected { border-color: var(--green); background: var(--green-dim); color: var(--text); }
+.preset-card.selected .btn-icon { color: var(--green); }

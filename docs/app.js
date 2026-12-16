@@ -1461,34 +1461,56 @@ $('filterType').addEventListener('change', renderLibrary);
 $('filterBrand').addEventListener('change', renderLibrary);
 $('filterOrigin').addEventListener('change', renderLibrary);
 
-$('createCustomButton').addEventListener('click', () => {
-  const name = prompt('Remote name', 'My Remote');
-  if (!name) return;
-  const kindAnswer = (prompt('Layout kind: tv, ac, led, speaker, fan, projector, or custom', 'custom') || 'custom').trim().toLowerCase();
-  const template = REMOTE_TEMPLATES[kindAnswer] ? kindAnswer : 'custom';
-  const baseAnswer = prompt('Base it on an existing remote? Type part of its name, or leave blank for a blank layout.', '');
-  let buttons = [];
-  let brand = 'Custom';
-  let category = REMOTE_TEMPLATES[template].label;
-  if (baseAnswer?.trim()) {
-    const base = allRemotes().find((remote) =>
-      remote.name.toLowerCase().includes(baseAnswer.trim().toLowerCase()));
-    if (base) {
-      buttons = clone(base.buttons).map((button) => ({ ...button, id: uid() }));
-      brand = base.brand || 'Custom';
-      category = base.category;
-      log(`Based "${name}" on "${base.name}" (${buttons.length} buttons copied).`);
-    } else {
-      log(`No remote matching "${baseAnswer}" — starting blank.`);
-    }
-  }
+const CREATE_PRESETS = [
+  ['tv', 'TV', 'type_tv'], ['ac', 'AC', 'type_ac'], ['led', 'LED', 'type_led'],
+  ['speaker', 'Speaker / Soundbar', 'type_speaker'], ['fan', 'Fan', 'type_fan'],
+  ['projector', 'Projector', 'type_projector'], ['custom', 'Custom', 'type_custom']
+];
+let createPreset = 'tv';
+function renderPresetPicker() {
+  $('presetPicker').innerHTML = CREATE_PRESETS.map(([key, label, icon]) => `
+    <button type="button" class="preset-card ${createPreset === key ? 'selected' : ''}" data-preset="${key}" aria-pressed="${createPreset === key}">
+      ${iconSvg(icon)}<span>${label}</span>
+    </button>`).join('');
+  document.querySelectorAll('[data-preset]').forEach((element) => {
+    element.addEventListener('click', () => {
+      createPreset = element.dataset.preset;
+      renderPresetPicker();
+    });
+  });
+}
+function openCreateModal() {
+  createPreset = 'tv';
+  $('createName').value = '';
+  $('createBase').innerHTML = '<option value="">Blank — no buttons copied</option>' +
+    allRemotes().filter((remote) => remote.buttons.length)
+      .map((remote) => `<option value="${remote.id}">${escapeHtml(remote.name)} (${escapeHtml(remote.category)})</option>`).join('');
+  renderPresetPicker();
+  $('createModal').classList.remove('hidden');
+  $('createName').focus();
+}
+$('createCustomButton').addEventListener('click', openCreateModal);
+$('createCancelButton').addEventListener('click', () => $('createModal').classList.add('hidden'));
+$('createModal').addEventListener('click', (event) => {
+  if (event.target === $('createModal')) $('createModal').classList.add('hidden');
+});
+$('createSaveButton').addEventListener('click', () => {
+  const template = createPreset;
+  const name = $('createName').value.trim() || `My ${REMOTE_TEMPLATES[template].label}`;
+  const base = findRemote($('createBase').value);
   const remote = {
-    id: uid(), name, brand, category, template,
-    readonly: false, buttons
+    id: uid(),
+    name,
+    brand: base?.brand || 'Custom',
+    category: base?.category || REMOTE_TEMPLATES[template].label,
+    template: base ? templateForDevice(base) : template,
+    readonly: false,
+    buttons: base ? clone(base.buttons).map((button) => ({ ...button, id: uid() })) : []
   };
   state.library.push(remote);
   saveState();
-  log(`Created "${name}" in the library. Opening it standalone — it is not in any group.`);
+  $('createModal').classList.add('hidden');
+  log(`Created "${name}" in the library${base ? ` based on "${base.name}"` : ' blank'}. Opening it standalone — it is not in any group.`);
   openRemote(remote.id, null);
 });
 

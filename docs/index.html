@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#0b0f0c">
   <meta name="description" content="PocketIR — ESP32 universal IR remote controlled from your phone over Bluetooth LE.">
   <title>PocketIR</title>
-  <link rel="stylesheet" href="styles.css?v=20261216h">
+  <link rel="stylesheet" href="styles.css?v=20261216i">
 </head>
 <body>
   <!-- HOME -->
@@ -156,6 +156,27 @@
 
 
 
+
+  <!-- CREATE CONTROLLER MODAL -->
+  <div id="createModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="createModalTitle">
+    <div class="modal-card">
+      <h2 id="createModalTitle">Create controller</h2>
+      <p class="muted">Pick a preset layout. It starts blank — every button space shows as ＋ learn until you fill it. It goes into your library, not a group.</p>
+      <label>Name
+        <input id="createName" type="text" placeholder="Bedroom AC, Desk LED, Friend's TV...">
+      </label>
+      <span class="field-label">Preset</span>
+      <div id="presetPicker" class="preset-picker"></div>
+      <label>Start from an existing controller (optional)
+        <select id="createBase"><option value="">Blank — no buttons copied</option></select>
+      </label>
+      <div class="modal-actions">
+        <button id="createCancelButton">Cancel</button>
+        <button id="createSaveButton" class="primary">Create</button>
+      </div>
+    </div>
+  </div>
+
   <!-- FIND BY IR MODAL -->
   <div id="findModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="findModalTitle">
     <div class="modal-card">
@@ -210,8 +231,8 @@
     </div>
   </div>
 
-  <script src="flipper-import.js?v=20261216h"></script>
-  <script src="irdb-library.js?v=20261216h"></script>
-  <script src="app.js?v=20261216h"></script>
+  <script src="flipper-import.js?v=20261216i"></script>
+  <script src="irdb-library.js?v=20261216i"></script>
+  <script src="app.js?v=20261216i"></script>
 </body>
 </html>
