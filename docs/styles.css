@@ -680,3 +680,37 @@ details.card summary { cursor: pointer; font-weight: 750; min-height: 44px; disp
 }
 button.listening { opacity: 0.92; }
 @media (prefers-reduced-motion: reduce) { .listening-dot { animation: none; } }
+
+/* Modal must fit phone width on x axis */
+.modal-backdrop { box-sizing: border-box; padding: 0.75rem; }
+.modal-card {
+  box-sizing: border-box;
+  width: min(520px, calc(100vw - 1.5rem));
+  max-width: calc(100vw - 1.5rem);
+  overflow-x: hidden;
+}
+.modal-card * { box-sizing: border-box; min-width: 0; }
+.modal-card input, .modal-card select { width: 100%; max-width: 100%; }
+.icon-picker { grid-template-columns: repeat(auto-fill, minmax(48px, 1fr)); }
+.preset-picker { grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); }
+.modal-actions button { min-width: 0; flex: 1; }
+
+/* Test mode highlights */
+.remote-button.test-lit {
+  border-color: var(--green) !important;
+  background: var(--green-dim) !important;
+  color: var(--green) !important;
+  box-shadow: 0 0 0 2px var(--green), 0 0 22px rgba(57,255,136,0.55);
+}
+.test-unknown {
+  display: inline-grid; place-items: center;
+  width: 44px; height: 44px; border-radius: 50%;
+  border: 1px dashed var(--border-strong);
+  color: var(--muted); font-weight: 800; font-size: 1.15rem;
+  opacity: 0.55;
+}
+.test-unknown.lit {
+  opacity: 1; color: #ffd84d; border-color: #ffd84d; border-style: solid;
+  background: rgba(255,216,77,0.14);
+  box-shadow: 0 0 0 2px #ffd84d, 0 0 22px rgba(255,216,77,0.5);
+}

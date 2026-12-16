@@ -389,8 +389,8 @@ function buttonMatchesSlot(button, slot) {
 let pendingLearnSlot = null;
 
 let learnModalState = null;
-const PICKER_ICONS = ['power','volume','volume_down','mute','play','pause','play_pause','next','previous','stop','home','back','menu','input','brightness','mode','fan','swing','timer','temp','sleep','eco','cool','heat','bluetooth','info','guide','settings','star','heart','bulb','mic','effect','speed','rotate','generic'];
-const PICKER_COLORS = ['', '#39ff88', '#ff7a72', '#ffd84d', '#4d8dff', '#ff6fb5', '#3dd6dc', '#ff9a3d', '#f2f7f3'];
+const PICKER_ICONS = ['power','volume','volume_down','mute','play','pause','play_pause','next','previous','stop','home','back','exit','menu','input','brightness','mode','fan','swing','timer','temp','temp_up','temp_down','sleep','eco','cool','heat','dry','auto','turbo','bluetooth','info','guide','settings','aspect','audio','subtitle','movie','music','night','bass_up','bass_down','breeze','light','keystone','zoom','focus','freeze','blank','star','heart','bulb','mic','effect','speed','rotate','type_tv','type_ac','type_led','type_speaker','type_fan','type_projector','generic'];
+const PICKER_COLORS = ['', '#39ff88', '#7CFC9A', '#00c853', '#ff7a72', '#ff3b30', '#ff9a3d', '#ffd84d', '#fff176', '#4d8dff', '#2979ff', '#3dd6dc', '#00b8d4', '#b388ff', '#ff6fb5', '#ff4081', '#f2f7f3', '#9fb3a8'];
 
 function openLearnModal(remote, slot, blankButtonId = null) {
   learnModalState = {
@@ -412,7 +412,7 @@ function openLearnModal(remote, slot, blankButtonId = null) {
   $('learnStatus').innerHTML = connected
     ? 'Press “Start learning”, then press the button on the physical remote.'
     : 'The ESP32 is not connected yet. Connect it here — you will stay on this controller.';
-  clearListeningUi('learn');
+  syncListeningButtons();
   $('learnConnectButton').classList.toggle('hidden', connected);
   $('learnSaveButton').disabled = true;
   renderIconPicker();
@@ -422,6 +422,7 @@ function openLearnModal(remote, slot, blankButtonId = null) {
 }
 
 function closeLearnModal() {
+  setLearning('learn', false);
   learnModalState = null;
   pendingLearnSlot = null;
   $('learnModal').classList.add('hidden');
@@ -536,6 +537,52 @@ let commandCharacteristic = null;
 let eventCharacteristic = null;
 let connected = false;
 let learning = false;
+let learningOwner = null; // 'learn' | 'find' | 'test' | null
+function setLearning(owner, enabled) {
+  if (enabled) {
+    if (learningOwner && learningOwner !== owner) syncListeningButtons();
+    learningOwner = owner;
+    learning = true;
+    if (connected) queueCommand({ id: uid(), type: 'learn', enabled: true });
+  } else {
+    if (learningOwner === owner) learningOwner = null;
+    if (!learningOwner) {
+      learning = false;
+      if (connected) queueCommand({ id: uid(), type: 'learn', enabled: false });
+    }
+  }
+  syncListeningButtons();
+  setConnectionUi();
+}
+function syncListeningButtons() {
+  const learnBtn = document.getElementById('learnStartButton');
+  if (learnBtn) {
+    const active = learningOwner === 'learn';
+    learnBtn.disabled = !connected;
+    learnBtn.innerHTML = active
+      ? '<span class="listening-dot" aria-hidden="true"></span> Stop listening'
+      : 'Start learning';
+    learnBtn.classList.toggle('listening', active);
+  }
+  const findBtn = document.getElementById('findStartButton');
+  if (findBtn) {
+    const active = learningOwner === 'find';
+    findBtn.disabled = !connected;
+    findBtn.innerHTML = active
+      ? '<span class="listening-dot" aria-hidden="true"></span> Stop listening'
+      : 'Start listening';
+    findBtn.classList.toggle('listening', active);
+  }
+  const testBtn = document.getElementById('toolbarTest');
+  if (testBtn) {
+    const active = learningOwner === 'test';
+    testBtn.disabled = !connected;
+    testBtn.innerHTML = active
+      ? '<span class="listening-dot" aria-hidden="true"></span> Stop listening'
+      : 'Test';
+    testBtn.classList.toggle('listening', active);
+  }
+}
 let lastCapture = null;
 let incomingBytes = [];
 let sendQueue = Promise.resolve();
@@ -589,6 +636,10 @@ function setConnectionUi() {
 }
 
 function showPage(page) {
+  if (page !== 'remote' && learningOwner === 'test') {
+    setLearning('test', false);
+    clearTestHighlights();
+  }
   session.page = page;
   for (const name of ['home', 'library', 'remote']) {
     $(`page-${name}`).classList.toggle('hidden', name !== page);
@@ -767,6 +818,10 @@ function duplicateRemote(source) {
 
 /* ---- Remote page ---- */
 function openRemote(remoteId, groupId) {
+  if (learningOwner === 'test' && session.remoteId !== remoteId) {
+    setLearning('test', false);
+    clearTestHighlights();
+  }
   const remote = findRemote(remoteId);
   if (!remote) return;
   if (session.dirty && !confirm('You have unsaved changes on the current remote. Discard them?')) return;
@@ -853,6 +908,8 @@ function renderRemote() {
 
   $('remoteToolbar').innerHTML = `
     <button class="small" id="toolbarDuplicate">Duplicate</button>
+    <button class="small" id="toolbarTest" ${connected ? '' : 'disabled'}>${learningOwner === 'test' ? 'Stop listening' : 'Test'}</button>
+    <span id="testUnknown" class="test-unknown" title="Lights up when a received signal is not on this controller" aria-label="Unknown signal indicator">?</span>
     ${remote.readonly ? '' : '<button class="small" id="toolbarRename">Rename</button>'}
     <label class="toolbar-group"><span>Add to group</span>
       <select id="toolbarAddGroup" aria-label="Add to group">
@@ -864,6 +921,18 @@ function renderRemote() {
     <span class="toolbar-spacer"></span>
     <button class="small" id="toolbarUndo" ${session.undoStack.length ? '' : 'disabled'}>Undo</button>
     <button class="small primary" id="toolbarSave" ${session.dirty && !remote.readonly ? '' : 'disabled'}>Save</button>`;
+  $('toolbarTest').addEventListener('click', () => {
+    if (!connected) return;
+    if (learningOwner === 'test') {
+      setLearning('test', false);
+      clearTestHighlights();
+      log('Test mode off.');
+    } else {
+      setLearning('test', true);
+      log('Test mode on — press buttons on the physical remote; matching buttons light up here. ? lights when the signal is not on this controller.');
+    }
+    syncListeningButtons();
+  });
   $('toolbarDuplicate').addEventListener('click', () => {
     const copy = duplicateRemote(remote);
     log(`Duplicated into your library as "${copy.name}".`);
@@ -1164,22 +1233,11 @@ function findCaptureMatches(capture) {
   return matches;
 }
 
-function setListeningUi(which) {
+function setListeningStatus(which) {
   const isLearn = which === 'learn';
-  const button = $(isLearn ? 'learnStartButton' : 'findStartButton');
   const status = $(isLearn ? 'learnStatus' : 'findStatus');
-  button.disabled = true;
-  button.innerHTML = '<span class="listening-dot" aria-hidden="true"></span> Listening…';
-  button.classList.add('listening');
   status.innerHTML = '<span class="listening-dot" aria-hidden="true"></span> Listening — point the physical remote at the receiver and press ' +
-    (isLearn ? 'the button.' : 'a button.');
-}
-function clearListeningUi(which) {
-  const isLearn = which === 'learn';
-  const button = $(isLearn ? 'learnStartButton' : 'findStartButton');
-  button.disabled = !connected;
-  button.textContent = isLearn ? 'Start learning' : 'Start listening';
-  button.classList.remove('listening');
+    (isLearn ? 'the button. It keeps listening until you stop it.' : 'a button. It keeps listening until you stop it.');
 }
 let findState = null;
 function openFindModal() {
@@ -1187,7 +1245,7 @@ function openFindModal() {
   $('findStatus').innerHTML = connected
     ? 'Press “Start listening”, then press a button on the physical remote.'
     : 'The ESP32 is not connected yet. Connect it here — you will stay in the library.';
-  clearListeningUi('find');
+  syncListeningButtons();
   $('findConnectButton').classList.toggle('hidden', connected);
   $('findResetButton').classList.add('hidden');
   $('findUndoButton').classList.add('hidden');
@@ -1195,6 +1253,7 @@ function openFindModal() {
   $('findModal').classList.remove('hidden');
 }
 function closeFindModal() {
+  setLearning('find', false);
   findState = null;
   $('findModal').classList.add('hidden');
 }
@@ -1235,6 +1294,27 @@ function renderFindResults(capture, matches) {
   });
 }
 
+let testHighlightTimer = null;
+function clearTestHighlights() {
+  document.querySelectorAll('.remote-button.test-lit').forEach((el) => el.classList.remove('test-lit'));
+  document.getElementById('testUnknown')?.classList.remove('lit');
+}
+function handleTestCapture(capture, matches) {
+  clearTestHighlights();
+  const mine = matches.filter(({ remote }) => remote.id === session.remoteId);
+  if (mine.length) {
+    for (const { button } of mine) {
+      document.querySelectorAll(`[data-button-id="${button.id}"]`).forEach((el) => el.classList.add('test-lit'));
+    }
+    log(`Test: ${capture.protocol} ${capture.code} = ${mine.map(({ button }) => button.label).join(', ')} on this controller.`);
+  } else {
+    document.getElementById('testUnknown')?.classList.add('lit');
+    log(`Test: ${capture.protocol} ${capture.code} is not on this controller${matches.length ? ` (found on ${matches[0].remote.name} — ${matches[0].button.label})` : ''}.`);
+  }
+  clearTimeout(testHighlightTimer);
+  testHighlightTimer = setTimeout(clearTestHighlights, 2500);
+}
+
 function handleCapture(capture) {
   if (capture.repeat && lastCapture) {
     log('Ignored repeat frame.');
@@ -1242,9 +1322,9 @@ function handleCapture(capture) {
   }
   lastCapture = capture;
   const matches = findCaptureMatches(capture);
+  if (learningOwner === 'test') handleTestCapture(capture, matches);
 
   if (findState) {
-    clearListeningUi('find');
     findState.presses.push({ capture, matches });
     recomputeFindCandidates();
     $('findResetButton').classList.remove('hidden');
@@ -1253,7 +1333,6 @@ function handleCapture(capture) {
   }
 
   if (learnModalState) {
-    clearListeningUi('learn');
     learnModalState.capture = capture;
     learnModalState.copiedButton = null;
     $('learnStatus').innerHTML =
@@ -1309,7 +1388,9 @@ async function connect() {
     bluetoothDevice.addEventListener('gattserverdisconnected', () => {
       connected = false;
       learning = false;
+      learningOwner = null;
       pendingLearnSlot = null;
+      syncListeningButtons();
       commandCharacteristic = null;
       eventCharacteristic = null;
       setConnectionUi();
@@ -1332,9 +1413,9 @@ async function connect() {
     connected = true;
     log('Connected to ESP32.');
     queueCommand({ id: uid(), type: 'ping' });
+    syncListeningButtons();
     if (pendingLearnSlot && !learnModalState) {
-      learning = true;
-      queueCommand({ id: uid(), type: 'learn', enabled: true });
+      setLearning('learn', true);
       const remote = findRemote(pendingLearnSlot.remoteId);
       log(pendingLearnSlot.label
         ? `Learning into the ${pendingLearnSlot.label} space${remote ? ` on ${remote.name}` : ''} — press that button on the physical remote.`
@@ -1368,10 +1449,13 @@ $('pingButton').addEventListener('click', () => queueCommand({ id: uid(), type: 
 /* Learn / new-button modal */
 $('learnStartButton').addEventListener('click', () => {
   if (!connected) return;
-  learning = true;
-  queueCommand({ id: uid(), type: 'learn', enabled: true });
-  setConnectionUi();
-  setListeningUi('learn');
+  if (learningOwner === 'learn') {
+    setLearning('learn', false);
+    $('learnStatus').textContent = 'Stopped listening. Start again, copy from another controller, or Cancel.';
+    return;
+  }
+  setLearning('learn', true);
+  setListeningStatus('learn');
 });
 $('learnConnectButton').addEventListener('click', connect);
 $('learnCancelButton').addEventListener('click', closeLearnModal);
@@ -1452,10 +1536,13 @@ $('findUndoButton').addEventListener('click', () => {
 });
 $('findStartButton').addEventListener('click', () => {
   if (!connected) return;
-  learning = true;
-  queueCommand({ id: uid(), type: 'learn', enabled: true });
-  setConnectionUi();
-  setListeningUi('find');
+  if (learningOwner === 'find') {
+    setLearning('find', false);
+    $('findStatus').textContent = 'Stopped listening. Start again to keep narrowing, or Close.';
+    return;
+  }
+  setLearning('find', true);
+  setListeningStatus('find');
 });
 $('remoteBackButton').addEventListener('click', () => {
   if (session.dirty && !confirm('You have unsaved changes. Leave without saving?')) return;
