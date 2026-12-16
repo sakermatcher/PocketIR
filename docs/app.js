@@ -2,7 +2,8 @@ const SERVICE_UUID = '7f3a0001-6f2d-4c3b-9a1e-2b5d8f0c1001';
 const COMMAND_UUID = '7f3a0002-6f2d-4c3b-9a1e-2b5d8f0c1001';
 const EVENT_UUID = '7f3a0003-6f2d-4c3b-9a1e-2b5d8f0c1001';
 const INFO_UUID = '7f3a0004-6f2d-4c3b-9a1e-2b5d8f0c1001';
-const STORAGE_KEY = 'pocketir-state-v1';
+const STORAGE_KEY = 'pocketir-state-v2';
+const LEGACY_STORAGE_KEY = 'pocketir-state-v1';
 const BLE_CHUNK_PAYLOAD = 160;
 
 const $ = (id) => document.getElementById(id);
@@ -13,228 +14,87 @@ const escapeHtml = (value) => String(value ?? '').replace(/[&<>'"]/g, (char) => 
 }[char]));
 
 function protocolButton(label, icon, action, protocol, code, bits, repeat = 0, wide = false) {
-  return {
-    id: uid(),
-    label,
-    icon,
-    action,
-    wide,
-    payload: { kind: 'protocol', protocol, code, bits, repeat }
-  };
+  return { id: uid(), label, icon, action, wide, payload: { kind: 'protocol', protocol, code, bits, repeat } };
 }
 
-const SAMPLE_LIBRARY = [
-  {
-    id: 'lg-tv-generic',
-    name: 'LG TV (generic NEC)',
-    brand: 'LG',
-    category: 'TV',
-    template: 'tv',
-    buttons: [
-      protocolButton('Power', '⏻', 'power', 'NEC', '0x20DF10EF', 32),
-      protocolButton('Input', '⇥', 'input', 'NEC', '0x20DFD02F', 32),
-      protocolButton('Menu', '☰', 'menu', 'NEC', '0x20DFC23D', 32),
-      protocolButton('Mute', '🔇', 'mute', 'NEC', '0x20DF906F', 32),
-      protocolButton('Vol +', '🔊', 'volume_up', 'NEC', '0x20DF40BF', 32),
-      protocolButton('Vol −', '🔉', 'volume_down', 'NEC', '0x20DFC03F', 32),
-      protocolButton('Ch +', '＋', 'channel_up', 'NEC', '0x20DF00FF', 32),
-      protocolButton('Ch −', '－', 'channel_down', 'NEC', '0x20DF807F', 32),
-      protocolButton('Up', '↑', 'up', 'NEC', '0x20DF02FD', 32),
-      protocolButton('Down', '↓', 'down', 'NEC', '0x20DF827D', 32),
-      protocolButton('Left', '←', 'left', 'NEC', '0x20DFE01F', 32),
-      protocolButton('Right', '→', 'right', 'NEC', '0x20DF609F', 32),
-      protocolButton('OK', '●', 'ok', 'NEC', '0x20DF22DD', 32, 0, true),
-      protocolButton('Back', '↩', 'back', 'NEC', '0x20DF14EB', 32, 0, true)
-    ]
-  },
-  {
-    id: 'samsung-tv-generic',
-    name: 'Samsung TV (generic)',
-    brand: 'Samsung',
-    category: 'TV',
-    template: 'tv',
-    buttons: [
-      protocolButton('Power', '⏻', 'power', 'SAMSUNG', '0xE0E040BF', 32),
-      protocolButton('Source', '⇥', 'input', 'SAMSUNG', '0xE0E0807F', 32),
-      protocolButton('Menu', '☰', 'menu', 'SAMSUNG', '0xE0E058A7', 32),
-      protocolButton('Mute', '🔇', 'mute', 'SAMSUNG', '0xE0E0F00F', 32),
-      protocolButton('Vol +', '🔊', 'volume_up', 'SAMSUNG', '0xE0E0E01F', 32),
-      protocolButton('Vol −', '🔉', 'volume_down', 'SAMSUNG', '0xE0E0D02F', 32),
-      protocolButton('Ch +', '＋', 'channel_up', 'SAMSUNG', '0xE0E048B7', 32),
-      protocolButton('Ch −', '－', 'channel_down', 'SAMSUNG', '0xE0E008F7', 32)
-    ]
-  },
-  {
-    id: 'sony-tv-generic',
-    name: 'Sony TV (SIRC)',
-    brand: 'Sony',
-    category: 'TV',
-    template: 'tv',
-    buttons: [
-      protocolButton('Power', '⏻', 'power', 'SONY', '0xA90', 12, 2),
-      protocolButton('Mute', '🔇', 'mute', 'SONY', '0x290', 12, 2),
-      protocolButton('Vol +', '🔊', 'volume_up', 'SONY', '0x490', 12, 2),
-      protocolButton('Vol −', '🔉', 'volume_down', 'SONY', '0xC90', 12, 2),
-      protocolButton('Ch +', '＋', 'channel_up', 'SONY', '0x090', 12, 2),
-      protocolButton('Ch −', '－', 'channel_down', 'SONY', '0x890', 12, 2)
-    ]
-  },
-  {
-    id: 'led-strip-24key',
-    name: 'Generic 24-key LED strip',
-    brand: 'Generic',
-    category: 'LED',
-    template: 'led',
-    buttons: [
-      protocolButton('Bright +', '☀', 'brightness_up', 'NEC', '0xFF3AC5', 32),
-      protocolButton('Bright −', '◐', 'brightness_down', 'NEC', '0xFFBA45', 32),
-      protocolButton('Off', '⏻', 'power_off', 'NEC', '0xFF02FD', 32),
-      protocolButton('On', '⏻', 'power_on', 'NEC', '0xFF827D', 32),
-      protocolButton('Red', '🔴', 'color_red', 'NEC', '0xFFA25D', 32),
-      protocolButton('Green', '🟢', 'color_green', 'NEC', '0xFF9A65', 32),
-      protocolButton('Blue', '🔵', 'color_blue', 'NEC', '0xFFA857', 32),
-      protocolButton('White', '⚪', 'color_white', 'NEC', '0xFF22DD', 32),
-      protocolButton('Flash', '✦', 'effect_flash', 'NEC', '0xFFD02F', 32),
-      protocolButton('Strobe', '✧', 'effect_strobe', 'NEC', '0xFFF00F', 32),
-      protocolButton('Fade', '◌', 'effect_fade', 'NEC', '0xFF30CF', 32),
-      protocolButton('Smooth', '〜', 'effect_smooth', 'NEC', '0xFFB04F', 32)
-    ]
-  },
-  {
-    id: 'generic-speaker-nec',
-    name: 'Generic NEC speaker / soundbar',
-    brand: 'Generic',
-    category: 'Speaker',
-    template: 'speaker',
-    buttons: [
-      protocolButton('Power', '⏻', 'power', 'NEC', '0x00FF02FD', 32),
-      protocolButton('Mute', '🔇', 'mute', 'NEC', '0x00FF906F', 32),
-      protocolButton('Vol +', '🔊', 'volume_up', 'NEC', '0x00FFA857', 32),
-      protocolButton('Vol −', '🔉', 'volume_down', 'NEC', '0x00FFE01F', 32),
-      protocolButton('Play/Pause', '⏯', 'play_pause', 'NEC', '0x00FFC23D', 32),
-      protocolButton('Next', '⏭', 'next', 'NEC', '0x00FF02FD', 32),
-      protocolButton('Previous', '⏮', 'previous', 'NEC', '0x00FF22DD', 32)
-    ]
-  }
+/* Default library: read-only. Remotes with verified generic codes ship with
+   working buttons; the rest ship as named preset layouts whose dashed spaces
+   fill in by learning (duplicate first) or by importing a Flipper .ir file.
+   No invented codes: an empty space is honest, a wrong code is not. */
+function preset(id, name, brand, category, template, buttons = []) {
+  return { id, name, brand, category, template, readonly: true, buttons };
+}
+function presetBrands(category, template, brands) {
+  return brands.map((brand) => preset(
+    `${brand.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-${template}-generic`,
+    `${brand} ${category} (generic)`, brand, category, template));
+}
+
+const DEFAULT_LIBRARY = [
+  preset('lg-tv-generic', 'LG TV (generic NEC)', 'LG', 'TV', 'tv', [
+    protocolButton('Power', '⏻', 'power', 'NEC', '0x20DF10EF', 32),
+    protocolButton('Input', '⇥', 'input', 'NEC', '0x20DFD02F', 32),
+    protocolButton('Menu', '☰', 'menu', 'NEC', '0x20DFC23D', 32),
+    protocolButton('Mute', '🔇', 'mute', 'NEC', '0x20DF906F', 32),
+    protocolButton('Vol +', '🔊', 'volume_up', 'NEC', '0x20DF40BF', 32),
+    protocolButton('Vol −', '🔉', 'volume_down', 'NEC', '0x20DFC03F', 32),
+    protocolButton('Ch +', '＋', 'channel_up', 'NEC', '0x20DF00FF', 32),
+    protocolButton('Ch −', '－', 'channel_down', 'NEC', '0x20DF807F', 32),
+    protocolButton('Up', '↑', 'up', 'NEC', '0x20DF02FD', 32),
+    protocolButton('Down', '↓', 'down', 'NEC', '0x20DF827D', 32),
+    protocolButton('Left', '←', 'left', 'NEC', '0x20DFE01F', 32),
+    protocolButton('Right', '→', 'right', 'NEC', '0x20DF609F', 32),
+    protocolButton('OK', '●', 'ok', 'NEC', '0x20DF22DD', 32),
+    protocolButton('Back', '↩', 'back', 'NEC', '0x20DF14EB', 32)
+  ]),
+  preset('samsung-tv-generic', 'Samsung TV (generic)', 'Samsung', 'TV', 'tv', [
+    protocolButton('Power', '⏻', 'power', 'SAMSUNG', '0xE0E040BF', 32),
+    protocolButton('Source', '⇥', 'input', 'SAMSUNG', '0xE0E0807F', 32),
+    protocolButton('Menu', '☰', 'menu', 'SAMSUNG', '0xE0E058A7', 32),
+    protocolButton('Mute', '🔇', 'mute', 'SAMSUNG', '0xE0E0F00F', 32),
+    protocolButton('Vol +', '🔊', 'volume_up', 'SAMSUNG', '0xE0E0E01F', 32),
+    protocolButton('Vol −', '🔉', 'volume_down', 'SAMSUNG', '0xE0E0D02F', 32),
+    protocolButton('Ch +', '＋', 'channel_up', 'SAMSUNG', '0xE0E048B7', 32),
+    protocolButton('Ch −', '－', 'channel_down', 'SAMSUNG', '0xE0E008F7', 32)
+  ]),
+  preset('sony-tv-generic', 'Sony TV (SIRC)', 'Sony', 'TV', 'tv', [
+    protocolButton('Power', '⏻', 'power', 'SONY', '0xA90', 12, 2),
+    protocolButton('Mute', '🔇', 'mute', 'SONY', '0x290', 12, 2),
+    protocolButton('Vol +', '🔊', 'volume_up', 'SONY', '0x490', 12, 2),
+    protocolButton('Vol −', '🔉', 'volume_down', 'SONY', '0xC90', 12, 2),
+    protocolButton('Ch +', '＋', 'channel_up', 'SONY', '0x090', 12, 2),
+    protocolButton('Ch −', '－', 'channel_down', 'SONY', '0x890', 12, 2)
+  ]),
+  ...presetBrands('TV', 'tv', ['TCL', 'Hisense', 'Panasonic', 'Philips', 'Vizio', 'Sharp', 'Toshiba', 'Insignia', 'Roku', 'Xiaomi', 'Haier', 'JVC', 'RCA', 'Westinghouse', 'Sanyo', 'Hitachi', 'Grundig', 'Blaupunkt']),
+  preset('led-strip-24key', 'Generic 24-key LED strip', 'Generic', 'LED', 'led', [
+    protocolButton('Bright +', '☀', 'brightness_up', 'NEC', '0xFF3AC5', 32),
+    protocolButton('Bright −', '◐', 'brightness_down', 'NEC', '0xFFBA45', 32),
+    protocolButton('Off', '⏻', 'power_off', 'NEC', '0xFF02FD', 32),
+    protocolButton('On', '⏻', 'power_on', 'NEC', '0xFF827D', 32),
+    protocolButton('Red', '🔴', 'color_red', 'NEC', '0xFFA25D', 32),
+    protocolButton('Green', '🟢', 'color_green', 'NEC', '0xFF9A65', 32),
+    protocolButton('Blue', '🔵', 'color_blue', 'NEC', '0xFFA857', 32),
+    protocolButton('White', '⚪', 'color_white', 'NEC', '0xFF22DD', 32),
+    protocolButton('Flash', '✦', 'effect_flash', 'NEC', '0xFFD02F', 32),
+    protocolButton('Strobe', '✧', 'effect_strobe', 'NEC', '0xFFF00F', 32),
+    protocolButton('Fade', '◌', 'effect_fade', 'NEC', '0xFF30CF', 32),
+    protocolButton('Smooth', '〜', 'effect_smooth', 'NEC', '0xFFB04F', 32)
+  ]),
+  ...presetBrands('LED', 'led', ['Govee', 'Philips Hue', 'Nanoleaf', 'Yeelight', 'LIFX']),
+  preset('generic-speaker-nec', 'Generic NEC speaker / soundbar', 'Generic', 'Speaker', 'speaker', [
+    protocolButton('Power', '⏻', 'power', 'NEC', '0x00FF02FD', 32),
+    protocolButton('Mute', '🔇', 'mute', 'NEC', '0x00FF906F', 32),
+    protocolButton('Vol +', '🔊', 'volume_up', 'NEC', '0x00FFA857', 32),
+    protocolButton('Vol −', '🔉', 'volume_down', 'NEC', '0x00FFE01F', 32),
+    protocolButton('Play/Pause', '⏯', 'play_pause', 'NEC', '0x00FFC23D', 32),
+    protocolButton('Previous', '⏮', 'previous', 'NEC', '0x00FF22DD', 32)
+  ]),
+  ...presetBrands('Soundbar', 'speaker', ['Samsung', 'LG', 'Sony', 'Bose', 'JBL', 'Yamaha', 'Denon', 'Onkyo', 'Sonos', 'Vizio', 'TCL', 'Hisense', 'Polk', 'Klipsch', 'Harman Kardon', 'Pioneer', 'Marantz']),
+  ...presetBrands('AC', 'ac', ['Daikin', 'Mitsubishi', 'Carrier', 'Midea', 'Gree', 'Fujitsu', 'LG', 'Samsung', 'Panasonic', 'Toshiba', 'Hitachi', 'Haier', 'York', 'Trane', 'Mirage', 'Hisense', 'TCL', 'Sharp', 'Sanyo', 'Whirlpool']),
+  ...presetBrands('Fan', 'fan', ['Dyson', 'Lasko', 'Honeywell', 'Rowenta', 'Vornado', 'Midea', 'Toshiba']),
+  ...presetBrands('Projector', 'projector', ['Epson', 'BenQ', 'Optoma', 'ViewSonic', 'Sony', 'LG', 'Samsung', 'Acer', 'NEC', 'Panasonic']),
+  ...presetBrands('Custom', 'custom', ['Generic'])
 ];
-
-function defaultState() {
-  const homeId = uid();
-  const friendId = uid();
-  const tv = deviceFromLibrary(SAMPLE_LIBRARY[0], homeId, 'Living Room TV');
-  const leds = deviceFromLibrary(SAMPLE_LIBRARY[3], friendId, 'LED Strip');
-  return {
-    version: 1,
-    groups: [
-      { id: homeId, name: 'Home' },
-      { id: friendId, name: "Friend's Home" }
-    ],
-    devices: [tv, leds],
-    selectedGroupId: homeId,
-    selectedDeviceId: tv.id
-  };
-}
-
-function deviceFromLibrary(remote, groupId, name = remote.name) {
-  return {
-    id: uid(),
-    name,
-    groupId,
-    category: remote.category,
-    template: remote.template,
-    source: remote.id,
-    buttons: clone(remote.buttons).map((button) => ({ ...button, id: uid() }))
-  };
-}
-
-function loadState() {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return defaultState();
-    const parsed = JSON.parse(raw);
-    if (!parsed.groups?.length || !Array.isArray(parsed.devices)) return defaultState();
-    return parsed;
-  } catch {
-    return defaultState();
-  }
-}
-
-let state = loadState();
-let bluetoothDevice = null;
-let commandCharacteristic = null;
-let eventCharacteristic = null;
-let connected = false;
-let learning = false;
-let lastCapture = null;
-let incomingBytes = [];
-let sendQueue = Promise.resolve();
-let holdTimer = null;
-
-function saveState() {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-}
-
-function selectedGroup() {
-  return state.groups.find((group) => group.id === state.selectedGroupId) || state.groups[0];
-}
-
-function selectedDevice() {
-  return state.devices.find((device) => device.id === state.selectedDeviceId) || null;
-}
-
-function log(message) {
-  const time = new Date().toLocaleTimeString();
-  $('log').textContent = `[${time}] ${message}\n` + $('log').textContent;
-}
-
-function setConnectionUi() {
-  $('connectionDot').className = 'dot' + (connected ? (learning ? ' learning' : ' connected') : '');
-  $('connectionText').textContent = connected
-    ? (learning ? 'Connected · learning' : 'Connected')
-    : 'Not connected';
-  $('connectButton').disabled = connected;
-  $('disconnectButton').disabled = !connected;
-  $('pingButton').disabled = !connected;
-  $('learnButton').disabled = !connected;
-  $('learnButton').textContent = learning ? 'Stop learning' : 'Start learning';
-}
-
-function renderGroups() {
-  $('groupList').innerHTML = state.groups.map((group) => {
-    const count = state.devices.filter((device) => device.groupId === group.id).length;
-    return `<button class="group-chip ${group.id === state.selectedGroupId ? 'active' : ''}" data-group-id="${group.id}">
-      <strong>${escapeHtml(group.name)}</strong><br><span>${count} device${count === 1 ? '' : 's'}</span>
-    </button>`;
-  }).join('');
-
-  document.querySelectorAll('[data-group-id]').forEach((button) => {
-    button.addEventListener('click', () => {
-      state.selectedGroupId = button.dataset.groupId;
-      const first = state.devices.find((device) => device.groupId === state.selectedGroupId);
-      state.selectedDeviceId = first?.id || null;
-      saveState();
-      renderAll();
-    });
-  });
-}
-
-function renderDevices() {
-  const devices = state.devices.filter((device) => device.groupId === state.selectedGroupId);
-  $('deviceList').innerHTML = devices.length ? devices.map((device) => `
-    <button class="device-item ${device.id === state.selectedDeviceId ? 'active' : ''}" data-device-id="${device.id}">
-      <strong>${escapeHtml(device.name)}</strong>
-      <span>${escapeHtml(device.category)} · ${device.buttons.length} buttons</span>
-    </button>`).join('') : '<p class="muted">No devices in this group yet.</p>';
-
-  document.querySelectorAll('[data-device-id]').forEach((button) => {
-    button.addEventListener('click', () => {
-      state.selectedDeviceId = button.dataset.deviceId;
-      saveState();
-      renderAll();
-    });
-  });
-}
-
 
 /* ---- Real-controller layouts -------------------------------------------
    Each device kind gets a physical-remote layout made of preset slots.
@@ -419,12 +279,21 @@ function buttonMatchesSlot(button, slot) {
 
 let pendingLearnSlot = null;
 
-function startLearningInto(device, slot) {
+function startLearningInto(remote, slot) {
+  if (remote.readonly) {
+    if (confirm(`"${remote.name}" is a default remote and can't be edited. Duplicate it into your library and learn into the copy?`)) {
+      const copy = duplicateRemote(remote);
+      openRemote(copy.id, session.groupId);
+      startLearningInto(copy, slot);
+    }
+    return;
+  }
   pendingLearnSlot = slot
-    ? { deviceId: device.id, action: slot.action, label: slot.label }
-    : { deviceId: device.id, action: null, label: null };
+    ? { remoteId: remote.id, action: slot.action, label: slot.label }
+    : { remoteId: remote.id, action: null, label: null };
   if (!connected) {
-    log(`Connect the ESP32, then press the physical "${slot ? slot.label : 'new'}" button to learn it into ${device.name}.`);
+    log(`Connect the ESP32, then press the physical "${slot ? slot.label : 'new'}" button to learn it into ${remote.name}.`);
+    showPage('home');
     $('connectButton').focus();
     return;
   }
@@ -434,22 +303,346 @@ function startLearningInto(device, slot) {
     setConnectionUi();
   }
   log(slot
-    ? `Learning into the ${slot.label} space on ${device.name} — press that button on the physical remote.`
-    : `Learning a new button for ${device.name} — press a button on the physical remote.`);
-  document.querySelector('.remote-card')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    ? `Learning into the ${slot.label} space on ${remote.name} — press that button on the physical remote.`
+    : `Learning a new button for ${remote.name} — press a button on the physical remote.`);
 }
 
-function assignButtonToDevice(device, button) {
+function assignButtonToRemote(remote, button) {
   const slotAction = normalizeAction(button.action);
-  const existing = device.buttons.findIndex((item) =>
+  const existing = remote.buttons.findIndex((item) =>
     normalizeAction(item.action) === slotAction ||
     normalizeAction(item.label) === normalizeAction(button.label));
-  if (existing >= 0) device.buttons[existing] = button;
-  else device.buttons.push(button);
+  if (existing >= 0) remote.buttons[existing] = button;
+  else remote.buttons.push(button);
+}
+
+
+/* ---- State: library-first ---------------------------------------------
+   Remotes live in the library (defaults read-only + your custom ones).
+   Groups only reference library remotes, so editing a remote changes it
+   everywhere it appears. A remote can also be opened standalone (NONE). */
+function defaultState() {
+  const homeId = uid();
+  const friendId = uid();
+  return {
+    version: 2,
+    groups: [
+      { id: homeId, name: 'Home', remoteIds: ['lg-tv-generic'] },
+      { id: friendId, name: "Friend's Home", remoteIds: ['led-strip-24key'] }
+    ],
+    library: []
+  };
+}
+
+function migrateLegacy(parsed) {
+  const library = [];
+  const groups = (parsed.groups || []).map((group) => ({ id: group.id, name: group.name, remoteIds: [] }));
+  for (const device of parsed.devices || []) {
+    const remote = {
+      id: uid(),
+      name: device.name,
+      brand: 'Custom',
+      category: device.category || 'Custom',
+      template: device.template || 'custom',
+      readonly: false,
+      buttons: clone(device.buttons || [])
+    };
+    library.push(remote);
+    const group = groups.find((item) => item.id === device.groupId);
+    if (group) group.remoteIds.push(remote.id);
+  }
+  return { version: 2, groups: groups.length ? groups : defaultState().groups, library };
+}
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed.groups) && Array.isArray(parsed.library)) return parsed;
+    }
+    const legacy = localStorage.getItem(LEGACY_STORAGE_KEY);
+    if (legacy) {
+      const parsed = JSON.parse(legacy);
+      if (parsed.groups?.length && Array.isArray(parsed.devices)) return migrateLegacy(parsed);
+    }
+  } catch { /* fall through to defaults */ }
+  return defaultState();
+}
+
+let state = loadState();
+let bluetoothDevice = null;
+let commandCharacteristic = null;
+let eventCharacteristic = null;
+let connected = false;
+let learning = false;
+let lastCapture = null;
+let incomingBytes = [];
+let sendQueue = Promise.resolve();
+let holdTimer = null;
+
+/* Session: which page, which remote is open, in which group context
+   (null group = standalone / NONE), plus the edit draft with undo. */
+const session = {
+  page: 'home',
+  remoteId: null,
+  groupId: null,
+  draft: null,
+  undoStack: [],
+  dirty: false
+};
+
+function saveState() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+}
+
+function allRemotes() {
+  return [...DEFAULT_LIBRARY, ...state.library];
+}
+function findRemote(id) {
+  return allRemotes().find((remote) => remote.id === id) || null;
+}
+function findGroup(id) {
+  return state.groups.find((group) => group.id === id) || null;
+}
+function openRemoteDraft() {
+  return session.draft;
+}
+
+function log(message) {
+  const time = new Date().toLocaleTimeString();
+  const el = $('log');
+  if (el) el.textContent = `[${time}] ${message}\n` + el.textContent;
+}
+
+function setConnectionUi() {
+  document.querySelectorAll('[data-connection-dot]').forEach((dot) => {
+    dot.className = 'dot' + (connected ? (learning ? ' learning' : ' connected') : '');
+  });
+  document.querySelectorAll('[data-connection-text]').forEach((el) => {
+    el.textContent = connected ? (learning ? 'Connected · learning' : 'Connected') : 'Not connected';
+  });
+  $('connectButton').disabled = connected;
+  $('disconnectButton').disabled = !connected;
+  $('pingButton').disabled = !connected;
+  $('learnButton').disabled = !connected;
+  $('learnButton').textContent = learning ? 'Stop learning' : 'Start learning';
+}
+
+function showPage(page) {
+  session.page = page;
+  for (const name of ['home', 'library', 'remote']) {
+    $(`page-${name}`).classList.toggle('hidden', name !== page);
+  }
+  window.scrollTo(0, 0);
+}
+
+/* ---- Home: groups ---- */
+function renderGroups() {
+  $('groupList').innerHTML = state.groups.length ? state.groups.map((group) => {
+    const remotes = group.remoteIds.map(findRemote).filter(Boolean);
+    return `<div class="group-card">
+      <button class="group-chip" data-open-group="${group.id}">
+        <strong>${escapeHtml(group.name)}</strong>
+        <span>${remotes.length} controller${remotes.length === 1 ? '' : 's'}${remotes.length ? ` · ${remotes.map((r) => escapeHtml(r.name)).join(', ')}` : ''}</span>
+      </button>
+      <button class="small danger" data-delete-group="${group.id}" aria-label="Delete group ${escapeHtml(group.name)}">Delete</button>
+    </div>`;
+  }).join('') : '<p class="muted">No groups yet. Create one, or just open a remote from the library on its own.</p>';
+
+  document.querySelectorAll('[data-open-group]').forEach((el) => {
+    el.addEventListener('click', () => {
+      const group = findGroup(el.dataset.openGroup);
+      if (!group) return;
+      if (!group.remoteIds.length) {
+        log(`"${group.name}" is empty — add a controller from the library.`);
+        showPage('library');
+        return;
+      }
+      openRemote(group.remoteIds[0], group.id);
+    });
+  });
+  document.querySelectorAll('[data-delete-group]').forEach((el) => {
+    el.addEventListener('click', () => {
+      const group = findGroup(el.dataset.deleteGroup);
+      if (!group || !confirm(`Delete group "${group.name}"? The remotes stay in the library.`)) return;
+      state.groups = state.groups.filter((item) => item.id !== group.id);
+      saveState();
+      renderAll();
+    });
+  });
+}
+
+/* ---- Library page: grid, filters, grouped by type ---- */
+function renderLibraryFilters() {
+  const types = [...new Set(allRemotes().map((r) => r.category))].sort();
+  const brands = [...new Set(allRemotes().map((r) => r.brand || 'Custom'))].sort();
+  const keep = (id, values, allLabel) => {
+    const el = $(id);
+    const current = el.value;
+    el.innerHTML = `<option value="">${allLabel}</option>` +
+      values.map((value) => `<option value="${escapeHtml(value)}">${escapeHtml(value)}</option>`).join('');
+    el.value = values.includes(current) ? current : '';
+  };
+  keep('filterType', types, 'All types');
+  keep('filterBrand', brands, 'All brands');
+}
+
+function libraryCardHtml(remote) {
+  const template = REMOTE_TEMPLATES[templateForDevice(remote)];
+  return `<article class="library-card ${remote.readonly ? 'is-default' : 'is-custom'}">
+    <button class="library-card-main" data-open-remote="${remote.id}" aria-label="Open ${escapeHtml(remote.name)}">
+      <span class="mini-remote" aria-hidden="true">
+        <span class="mini-dot"></span><span class="mini-bar"></span><span class="mini-bar short"></span><span class="mini-pad"></span>
+      </span>
+      <strong>${escapeHtml(remote.name)}</strong>
+      <span class="muted">${escapeHtml(remote.brand || 'Custom')} · ${escapeHtml(template.label)} · ${remote.buttons.length} button${remote.buttons.length === 1 ? '' : 's'}</span>
+      <span class="origin-tag">${remote.readonly ? 'Default · read-only' : 'Custom · editable'}</span>
+    </button>
+    <div class="library-card-actions">
+      <button class="small" data-duplicate-remote="${remote.id}">Duplicate</button>
+      <button class="small" data-add-to-group="${remote.id}">+ Group</button>
+      ${remote.readonly ? '' : `<button class="small danger" data-delete-remote="${remote.id}">Delete</button>`}
+    </div>
+  </article>`;
+}
+
+function renderLibrary() {
+  renderLibraryFilters();
+  const query = $('librarySearch').value.trim().toLowerCase();
+  const type = $('filterType').value;
+  const brand = $('filterBrand').value;
+  const origin = $('filterOrigin').value;
+  const matches = allRemotes().filter((remote) =>
+    (!type || remote.category === type) &&
+    (!brand || (remote.brand || 'Custom') === brand) &&
+    (!origin || (origin === 'custom') === !remote.readonly) &&
+    `${remote.name} ${remote.brand || ''} ${remote.category}`.toLowerCase().includes(query));
+
+  const byType = new Map();
+  for (const remote of matches) {
+    if (!byType.has(remote.category)) byType.set(remote.category, []);
+    byType.get(remote.category).push(remote);
+  }
+  const order = ['TV', 'AC', 'LED', 'Soundbar', 'Speaker', 'Fan', 'Projector', 'Custom'];
+  const sections = [...byType.entries()].sort((a, b) =>
+    (order.indexOf(a[0]) === -1 ? 99 : order.indexOf(a[0])) -
+    (order.indexOf(b[0]) === -1 ? 99 : order.indexOf(b[0])));
+
+  $('librarySections').innerHTML = sections.length ? sections.map(([category, remotes]) => `
+    <section class="library-section">
+      <h2>${escapeHtml(category)} <span class="muted">(${remotes.length})</span></h2>
+      <div class="library-grid">${remotes.map(libraryCardHtml).join('')}</div>
+    </section>`).join('')
+    : '<p class="muted">No controllers match those filters.</p>';
+
+  document.querySelectorAll('[data-open-remote]').forEach((el) => {
+    el.addEventListener('click', () => openRemote(el.dataset.openRemote, null));
+  });
+  document.querySelectorAll('[data-duplicate-remote]').forEach((el) => {
+    el.addEventListener('click', () => {
+      const source = findRemote(el.dataset.duplicateRemote);
+      if (!source) return;
+      const copy = duplicateRemote(source);
+      log(`Duplicated "${source.name}" into your library as "${copy.name}". Opening it standalone — add it to a group whenever.`);
+      openRemote(copy.id, null);
+    });
+  });
+  document.querySelectorAll('[data-add-to-group]').forEach((el) => {
+    el.addEventListener('click', () => addRemoteToGroupPrompt(el.dataset.addToGroup));
+  });
+  document.querySelectorAll('[data-delete-remote]').forEach((el) => {
+    el.addEventListener('click', () => {
+      const remote = findRemote(el.dataset.deleteRemote);
+      if (!remote || remote.readonly) return;
+      if (!confirm(`Delete "${remote.name}" from the library? It will disappear from every group.`)) return;
+      state.library = state.library.filter((item) => item.id !== remote.id);
+      for (const group of state.groups) {
+        group.remoteIds = group.remoteIds.filter((id) => id !== remote.id);
+      }
+      saveState();
+      renderAll();
+    });
+  });
+}
+
+function duplicateRemote(source) {
+  const copy = {
+    id: uid(),
+    name: `${source.name.replace(/ \(generic.*\)$/i, '')} copy`,
+    brand: source.brand || 'Custom',
+    category: source.category,
+    template: source.template,
+    readonly: false,
+    buttons: clone(source.buttons).map((button) => ({ ...button, id: uid() }))
+  };
+  state.library.push(copy);
+  saveState();
+  return copy;
+}
+
+function addRemoteToGroupPrompt(remoteId) {
+  const remote = findRemote(remoteId);
+  if (!remote) return;
+  if (!state.groups.length) {
+    alert('Create a group on the main page first.');
+    return;
+  }
+  const answer = prompt(
+    `Add "${remote.name}" to which group?\n${state.groups.map((g, i) => `${i + 1}. ${g.name}`).join('\n')}`,
+    '1');
+  const group = state.groups[Number.parseInt(answer, 10) - 1];
+  if (!group) return;
+  if (!group.remoteIds.includes(remote.id)) group.remoteIds.push(remote.id);
+  saveState();
+  log(`Added "${remote.name}" to ${group.name}.`);
+  renderAll();
+}
+
+/* ---- Remote page ---- */
+function openRemote(remoteId, groupId) {
+  const remote = findRemote(remoteId);
+  if (!remote) return;
+  if (session.dirty && !confirm('You have unsaved changes on the current remote. Discard them?')) return;
+  session.remoteId = remote.id;
+  session.groupId = groupId && findGroup(groupId)?.remoteIds.includes(remote.id) ? groupId : null;
+  session.draft = clone(remote);
+  session.undoStack = [];
+  session.dirty = false;
+  showPage('remote');
+  renderRemote();
+}
+
+function pushUndo() {
+  if (!session.draft) return;
+  session.undoStack.push(clone(session.draft.buttons));
+  if (session.undoStack.length > 40) session.undoStack.shift();
+  session.dirty = true;
+}
+
+function saveDraft() {
+  const draft = session.draft;
+  if (!draft || draft.readonly) return;
+  const index = state.library.findIndex((remote) => remote.id === draft.id);
+  if (index === -1) state.library.push(clone(draft));
+  else state.library[index] = clone(draft);
+  session.dirty = false;
+  session.undoStack = [];
+  saveState();
+  log(`Saved "${draft.name}". Every group using it now sees this version.`);
+  renderAll();
+}
+
+function undoDraft() {
+  const previous = session.undoStack.pop();
+  if (!previous || !session.draft) return;
+  session.draft.buttons = previous;
+  session.dirty = session.undoStack.length > 0;
+  renderRemote();
 }
 
 function isRepeatable(button) {
-  return /volume|channel|brightness|up|down|left|right/.test(button.action || '');
+  return /volume|channel|brightness|up|down|left|right|temp/.test(button.action || '');
 }
 
 function remoteButtonHtml(button, shape = 'pill', swatch = null) {
@@ -461,39 +654,70 @@ function remoteButtonHtml(button, shape = 'pill', swatch = null) {
   </button>`;
 }
 
-function ghostSlotHtml(slot, shape = 'pill', swatch = null) {
+function ghostSlotHtml(slot, shape = 'pill', swatch = null, readonly = false) {
   const style = swatch ? ` style="--swatch:${swatch}"` : '';
-  return `<button class="remote-button shape-${shape} ghost ${swatch ? 'swatch' : ''}" data-slot-action="${slot.action}" data-slot-label="${escapeHtml(slot.label)}"${style} title="Tap to learn this button from a physical remote" aria-label="Learn ${escapeHtml(slot.label)}">
+  return `<button class="remote-button shape-${shape} ghost ${swatch ? 'swatch' : ''}" data-slot-action="${slot.action}" data-slot-label="${escapeHtml(slot.label)}"${style} title="${readonly ? 'Default remote — duplicate it to fill this space' : 'Tap to learn this button from a physical remote'}" aria-label="Learn ${escapeHtml(slot.label)}">
     ${swatch ? '<span class="swatch-dot"></span>' : iconSvg(iconForAction(slot.action, slot.label))}
     <span class="label">${escapeHtml(slot.label)}</span>
-    <span class="ghost-plus">＋ learn</span>
+    <span class="ghost-plus">${readonly ? 'duplicate to edit' : '＋ learn'}</span>
   </button>`;
 }
 
 function renderRemote() {
-  const device = selectedDevice();
-  $('deleteDeviceButton').disabled = !device;
-  if (!device) {
-    $('remoteTitle').textContent = 'No device selected';
-    $('remoteMeta').textContent = 'Add a sample remote or create a custom one.';
-    $('remoteGrid').innerHTML = '<div class="empty">This group is empty. Add a device from the sample library below.</div>';
-    return;
-  }
-
-  const templateKey = templateForDevice(device);
+  const remote = session.draft;
+  if (!remote) return;
+  const templateKey = templateForDevice(remote);
   const template = REMOTE_TEMPLATES[templateKey];
-  $('remoteTitle').textContent = device.name;
-  $('remoteMeta').textContent = `${template.label} layout · ${selectedGroup()?.name || ''} · ${device.buttons.length} buttons · tap a dashed space to learn into it`;
+  const group = session.groupId ? findGroup(session.groupId) : null;
+
+  $('remoteTitle').textContent = remote.name;
+  $('remoteMeta').textContent =
+    `${template.label} · ${remote.readonly ? 'Default (read-only)' : 'Custom'} · ` +
+    `${group ? `in ${group.name}` : 'standalone (no group)'}${session.dirty ? ' · unsaved changes' : ''}`;
+  $('remoteHint').textContent = remote.readonly
+    ? 'Default remotes can be used anywhere but not edited. Duplicate it to fill the dashed spaces with your own buttons.'
+    : 'Tap a dashed space to learn into it. Edits apply everywhere this remote is used — Undo steps back, Save commits.';
+
+  $('remoteGroupSelect').innerHTML =
+    `<option value="">NONE (standalone)</option>` +
+    state.groups.map((item) =>
+      `<option value="${item.id}" ${item.id === session.groupId ? 'selected' : ''}>${escapeHtml(item.name)}</option>`).join('');
+
+  $('remoteToolbar').innerHTML = `
+    <button class="small" id="toolbarDuplicate">Duplicate</button>
+    <button class="small" id="toolbarAddGroup">+ Group</button>
+    ${group ? '<button class="small" id="toolbarRemoveGroup">Remove from group</button>' : ''}
+    <span class="toolbar-spacer"></span>
+    <button class="small" id="toolbarUndo" ${session.undoStack.length ? '' : 'disabled'}>Undo</button>
+    <button class="small primary" id="toolbarSave" ${session.dirty && !remote.readonly ? '' : 'disabled'}>Save</button>`;
+  $('toolbarDuplicate').addEventListener('click', () => {
+    const copy = duplicateRemote(remote);
+    log(`Duplicated into your library as "${copy.name}".`);
+    session.dirty = false;
+    openRemote(copy.id, null);
+  });
+  $('toolbarAddGroup').addEventListener('click', () => addRemoteToGroupPrompt(remote.id));
+  $('toolbarRemoveGroup')?.addEventListener('click', () => {
+    if (!group) return;
+    group.remoteIds = group.remoteIds.filter((id) => id !== remote.id);
+    saveState();
+    session.groupId = null;
+    log(`Removed "${remote.name}" from ${group.name}. It stays in the library.`);
+    renderAll();
+  });
+  $('toolbarUndo').addEventListener('click', undoDraft);
+  $('toolbarSave').addEventListener('click', saveDraft);
+  $('editPanel').classList.toggle('hidden', remote.readonly);
 
   const used = new Set();
   const takeButton = (slot) => {
-    const button = device.buttons.find((item) => !used.has(item.id) && buttonMatchesSlot(item, slot));
+    const button = remote.buttons.find((item) => !used.has(item.id) && buttonMatchesSlot(item, slot));
     if (button) used.add(button.id);
     return button;
   };
   const slotHtml = (slot, shape = slot.shape) => {
     const button = takeButton(slot);
-    return button ? remoteButtonHtml(button, shape) : ghostSlotHtml(slot, shape);
+    return button ? remoteButtonHtml(button, shape) : ghostSlotHtml(slot, shape, null, remote.readonly);
   };
   const rockerHtml = (kind) => {
     const defs = {
@@ -516,7 +740,7 @@ function renderRemote() {
   const colorsHtml = () => `<div class="color-grid" role="group" aria-label="Colors">${COLOR_SWATCHES.map(([action, label, swatch]) => {
       const slot = SLOT(action, label, 'swatch');
       const button = takeButton(slot);
-      return button ? remoteButtonHtml(button, 'swatch', swatch) : ghostSlotHtml(slot, 'swatch', swatch);
+      return button ? remoteButtonHtml(button, 'swatch', swatch) : ghostSlotHtml(slot, 'swatch', swatch, remote.readonly);
     }).join('')}</div>`;
 
   const rowsHtml = template.rows.map((row) => {
@@ -528,14 +752,14 @@ function renderRemote() {
     return `<div class="remote-row cols-${row.length}">${row.map((slot) => slotHtml(slot)).join('')}</div>`;
   }).join('');
 
-  const extras = device.buttons.filter((button) => !used.has(button.id));
+  const extras = remote.buttons.filter((button) => !used.has(button.id));
   const extrasHtml = `<div class="remote-extras">
       <h3>More buttons</h3>
       <div class="extras-grid">
         ${extras.map((button) => remoteButtonHtml(button, 'pill')).join('')}
-        <button class="remote-button shape-pill ghost add-new" data-add-new="1" title="Learn a brand-new button" aria-label="Learn a new button">
+        ${remote.readonly ? '' : `<button class="remote-button shape-pill ghost add-new" data-add-new="1" title="Learn a brand-new button" aria-label="Learn a new button">
           ${iconSvg('add')}<span class="label">New button</span><span class="ghost-plus">＋ learn</span>
-        </button>
+        </button>`}
       </div>
     </div>`;
 
@@ -543,37 +767,38 @@ function renderRemote() {
 
   document.querySelectorAll('[data-slot-action]').forEach((element) => {
     element.addEventListener('click', () => {
-      startLearningInto(device, { action: element.dataset.slotAction, label: element.dataset.slotLabel });
+      startLearningInto(remote, { action: element.dataset.slotAction, label: element.dataset.slotLabel });
     });
   });
   document.querySelectorAll('[data-add-new]').forEach((element) => {
-    element.addEventListener('click', () => startLearningInto(device, null));
+    element.addEventListener('click', () => startLearningInto(remote, null));
   });
 
   document.querySelectorAll('[data-button-id]').forEach((element) => {
-    const button = device.buttons.find((item) => item.id === element.dataset.buttonId);
+    const button = remote.buttons.find((item) => item.id === element.dataset.buttonId);
     if (!button) return;
     let longPressTimer = null;
     let longPressed = false;
-
     element.addEventListener('pointerdown', () => {
       longPressed = false;
       longPressTimer = setTimeout(() => {
         longPressed = true;
-        if (confirm(`Delete button "${button.label}"? The space stays and can be re-learned.`)) {
-          device.buttons = device.buttons.filter((item) => item.id !== button.id);
-          saveState();
-          renderAll();
+        if (remote.readonly) {
+          log('Default remotes are read-only. Duplicate it to edit.');
+          return;
+        }
+        if (confirm(`Delete button "${button.label}"? The space stays and can be re-learned. Undo can bring it back before you save.`)) {
+          pushUndo();
+          remote.buttons = remote.buttons.filter((item) => item.id !== button.id);
+          renderRemote();
         }
       }, 900);
-
       sendPayload(button);
       if (isRepeatable(button)) {
         clearInterval(holdTimer);
         holdTimer = setInterval(() => sendPayload(button, true), 220);
       }
     });
-
     const stop = () => {
       clearTimeout(longPressTimer);
       clearInterval(holdTimer);
@@ -586,73 +811,52 @@ function renderRemote() {
       if (longPressed) event.preventDefault();
     });
   });
+
+  /* Bottom switcher, only inside a group (per JP's sketch). */
+  const switcher = $('remoteSwitcher');
+  if (group && group.remoteIds.length > 1) {
+    switcher.classList.remove('hidden');
+    $('switchName').textContent = remote.name;
+  } else {
+    switcher.classList.add('hidden');
+  }
+  renderBuilder();
 }
 
-function renderLibrary() {
-  const query = $('librarySearch').value.trim().toLowerCase();
-  const matches = SAMPLE_LIBRARY.filter((remote) =>
-    `${remote.name} ${remote.brand} ${remote.category}`.toLowerCase().includes(query)
-  );
-
-  $('libraryList').innerHTML = matches.length ? matches.map((remote) => `
-    <div class="library-item card" style="box-shadow:none">
-      <strong>${escapeHtml(remote.name)}</strong>
-      <span>${escapeHtml(remote.category)} · ${remote.buttons.length} buttons</span>
-      <div class="button-row" style="margin-top:.7rem">
-        <button data-add-remote="${remote.id}">Add to ${escapeHtml(selectedGroup()?.name || 'group')}</button>
-      </div>
-    </div>`).join('') : '<p class="muted">No sample remotes match that search.</p>';
-
-  document.querySelectorAll('[data-add-remote]').forEach((button) => {
-    button.addEventListener('click', () => {
-      const remote = SAMPLE_LIBRARY.find((item) => item.id === button.dataset.addRemote);
-      const name = prompt('Device name', remote.name);
-      if (!name) return;
-      const device = deviceFromLibrary(remote, state.selectedGroupId, name);
-      state.devices.push(device);
-      state.selectedDeviceId = device.id;
-      saveState();
-      renderAll();
-      log(`Added ${name} to ${selectedGroup().name}.`);
-    });
-  });
+function switchInGroup(direction) {
+  const group = session.groupId ? findGroup(session.groupId) : null;
+  if (!group || group.remoteIds.length < 2) return;
+  const index = group.remoteIds.indexOf(session.remoteId);
+  const next = group.remoteIds[(index + direction + group.remoteIds.length) % group.remoteIds.length];
+  openRemote(next, group.id);
 }
 
 function renderBuilder() {
-  const currentRemoteId = $('builderRemote').value || SAMPLE_LIBRARY[0].id;
-  $('builderRemote').innerHTML = SAMPLE_LIBRARY.map((remote) =>
-    `<option value="${remote.id}">${escapeHtml(remote.name)}</option>`
-  ).join('');
-  $('builderRemote').value = SAMPLE_LIBRARY.some((remote) => remote.id === currentRemoteId)
-    ? currentRemoteId : SAMPLE_LIBRARY[0].id;
+  const remotes = allRemotes().filter((remote) => remote.buttons.length);
+  const currentId = $('builderRemote').value;
+  $('builderRemote').innerHTML = remotes.map((remote) =>
+    `<option value="${remote.id}">${escapeHtml(remote.name)}</option>`).join('');
+  if (remotes.some((remote) => remote.id === currentId)) $('builderRemote').value = currentId;
   renderBuilderButtons();
-
-  $('captureTarget').innerHTML =
-    '<option value="__new__">Create new custom remote</option>' +
-    state.devices.map((device) => `<option value="${device.id}">${escapeHtml(device.name)}</option>`).join('');
-  if (state.selectedDeviceId) $('captureTarget').value = state.selectedDeviceId;
 }
 
 function renderBuilderButtons() {
-  const remote = SAMPLE_LIBRARY.find((item) => item.id === $('builderRemote').value) || SAMPLE_LIBRARY[0];
-  $('builderButton').innerHTML = remote.buttons.map((button) =>
-    `<option value="${button.id}">${escapeHtml(button.label)} (${escapeHtml(button.action)})</option>`
-  ).join('');
+  const remote = findRemote($('builderRemote').value);
+  $('builderButton').innerHTML = (remote?.buttons || []).map((button) =>
+    `<option value="${button.id}">${escapeHtml(button.label)} (${escapeHtml(button.action)})</option>`).join('');
 }
 
 function renderAll() {
   renderGroups();
-  renderDevices();
-  renderRemote();
   renderLibrary();
-  renderBuilder();
+  if (session.page === 'remote' && session.draft) renderRemote();
   setConnectionUi();
 }
 
+/* ---- BLE / IR ---- */
 async function writeChunkedJson(message) {
   if (!commandCharacteristic) throw new Error('ESP32 is not connected.');
   const bytes = new TextEncoder().encode(JSON.stringify(message));
-
   for (let offset = 0; offset < bytes.length; offset += BLE_CHUNK_PAYLOAD) {
     const chunk = bytes.slice(offset, offset + BLE_CHUNK_PAYLOAD);
     const first = offset === 0;
@@ -661,7 +865,6 @@ async function writeChunkedJson(message) {
     const packet = new Uint8Array(chunk.length + 1);
     packet[0] = frame;
     packet.set(chunk, 1);
-
     if (commandCharacteristic.writeValueWithResponse) {
       await commandCharacteristic.writeValueWithResponse(packet);
     } else {
@@ -678,8 +881,6 @@ function queueCommand(message) {
 }
 
 function protocolMinRepeat(protocol) {
-  // Some receivers ignore a lone frame: Coolix ACs expect the command twice
-  // (repeat = 1), and Sony SIRC expects three frames (repeat = 2).
   if (protocol === 'COOLIX') return 1;
   if (protocol === 'SONY') return 2;
   return 0;
@@ -693,25 +894,30 @@ function sendPayload(button, isHoldRepeat = false) {
   const payload = button.payload;
   const message = payload.kind === 'raw'
     ? {
-        id: uid(),
-        type: 'send_raw',
+        id: uid(), type: 'send_raw',
         carrierKhz: payload.carrierKhz || 38,
         timings: payload.timings,
         repeat: isHoldRepeat ? 0 : (payload.repeat || 0)
       }
     : {
-        id: uid(),
-        type: 'send_protocol',
-        protocol: payload.protocol,
-        code: payload.code,
-        bits: payload.bits,
+        id: uid(), type: 'send_protocol',
+        protocol: payload.protocol, code: payload.code, bits: payload.bits,
         repeat: Math.max(
           protocolMinRepeat(String(payload.protocol || '').toUpperCase()),
-          isHoldRepeat ? 0 : (payload.repeat || 0)
-        )
+          isHoldRepeat ? 0 : (payload.repeat || 0))
       };
   queueCommand(message);
   if (!isHoldRepeat) log(`Sent ${button.label}.`);
+}
+
+const SUPPORTED_CAPTURE_PROTOCOLS = ['NEC', 'SONY', 'RC5', 'RC6', 'SAMSUNG', 'LG', 'JVC', 'DENON', 'COOLIX'];
+
+function capturePayload(capture) {
+  const protocol = String(capture.protocol || '').toUpperCase();
+  if (protocol !== 'UNKNOWN' && SUPPORTED_CAPTURE_PROTOCOLS.includes(protocol)) {
+    return { kind: 'protocol', protocol, code: capture.code, bits: capture.bits, repeat: protocolMinRepeat(protocol) };
+  }
+  return { kind: 'raw', carrierKhz: capture.carrierKhz || 38, timings: capture.timings, repeat: 0 };
 }
 
 function normalizeCode(code) {
@@ -722,8 +928,7 @@ function normalizeCode(code) {
 function findCaptureMatches(capture) {
   if (!capture || capture.protocol === 'UNKNOWN') return [];
   const matches = [];
-  const remotes = [...SAMPLE_LIBRARY, ...state.devices];
-  for (const remote of remotes) {
+  for (const remote of allRemotes()) {
     for (const button of remote.buttons) {
       const payload = button.payload;
       if (payload.kind !== 'protocol') continue;
@@ -743,40 +948,43 @@ function handleCapture(capture) {
   }
   lastCapture = capture;
   const matches = findCaptureMatches(capture);
+
   if (pendingLearnSlot) {
-    const device = state.devices.find((item) => item.id === pendingLearnSlot.deviceId);
-    if (device) {
+    const remote = session.draft && session.draft.id === pendingLearnSlot.remoteId
+      ? session.draft
+      : findRemote(pendingLearnSlot.remoteId);
+    if (remote && !remote.readonly) {
       const label = pendingLearnSlot.label ||
-        $('captureName').value.trim() ||
         matches[0]?.button.label ||
         prompt('Name this button', 'Learned button');
       if (label) {
-        assignButtonToDevice(device, {
-          id: uid(),
-          label,
-          icon: '◉',
+        if (session.draft && session.draft.id === remote.id) pushUndo();
+        assignButtonToRemote(remote, {
+          id: uid(), label, icon: '◉',
           action: pendingLearnSlot.action || normalizeAction(label),
           payload: capturePayload(capture)
         });
-        state.selectedGroupId = device.groupId;
-        state.selectedDeviceId = device.id;
-        saveState();
-        log(`Learned "${label}" into ${device.name}. Tap another dashed space to keep going.`);
+        if (!(session.draft && session.draft.id === remote.id)) {
+          const index = state.library.findIndex((item) => item.id === remote.id);
+          if (index >= 0) state.library[index] = clone(remote);
+          saveState();
+        }
+        log(`Learned "${label}" into ${remote.name}. ${session.dirty ? 'Tap Save to commit it everywhere.' : ''} Tap another dashed space to keep going.`);
       }
     }
     pendingLearnSlot = null;
+    if (session.page !== 'remote') showPage('remote');
     renderAll();
   }
+
   $('captureBox').innerHTML = `
     <strong>${escapeHtml(capture.protocol)}</strong> · <code>${escapeHtml(capture.code)}</code> · ${capture.bits} bits<br>
     <span class="muted">${capture.timings?.length || 0} raw timings · assumed ${capture.carrierKhz || 38} kHz carrier</span>
     ${matches.length
       ? `<p>Possible match: <strong>${escapeHtml(matches[0].remote.name)}</strong> — ${escapeHtml(matches[0].button.label)}${matches.length > 1 ? ` (+${matches.length - 1} more)` : ''}</p>`
-      : '<p>No exact library match. Save it as a learned button or use it to build a custom remote.</p>'}
+      : '<p>No exact library match. Tap a dashed space or “New button” on a custom remote to keep it.</p>'}
   `;
   $('replayCaptureButton').disabled = false;
-  $('saveCaptureButton').disabled = false;
-  if (!$('captureName').value && matches.length) $('captureName').value = matches[0].button.label;
   log(`Captured ${capture.protocol} ${capture.code} (${capture.bits} bits).`);
 }
 
@@ -797,8 +1005,7 @@ function onNotification(event) {
   incomingBytes.push(...bytes.slice(1));
   if (frame & 0x02) {
     try {
-      const text = new TextDecoder().decode(new Uint8Array(incomingBytes));
-      handleEvent(JSON.parse(text));
+      handleEvent(JSON.parse(new TextDecoder().decode(new Uint8Array(incomingBytes))));
     } catch (error) {
       log(`Could not parse ESP32 event: ${error.message}`);
     }
@@ -812,7 +1019,6 @@ async function connect() {
     log('Web Bluetooth unavailable. On iPhone, use Bluefy.');
     return;
   }
-
   try {
     log('Looking for PocketIR-ESP32...');
     bluetoothDevice = await navigator.bluetooth.requestDevice({
@@ -822,6 +1028,7 @@ async function connect() {
     bluetoothDevice.addEventListener('gattserverdisconnected', () => {
       connected = false;
       learning = false;
+      pendingLearnSlot = null;
       commandCharacteristic = null;
       eventCharacteristic = null;
       setConnectionUi();
@@ -839,14 +1046,21 @@ async function connect() {
       const infoCharacteristic = await service.getCharacteristic(INFO_UUID);
       const info = await infoCharacteristic.readValue();
       log(`Device info: ${new TextDecoder().decode(info)}`);
-    } catch {
-      // Info characteristic is optional for the MVP.
-    }
+    } catch { /* optional */ }
 
     connected = true;
-    setConnectionUi();
     log('Connected to ESP32.');
     queueCommand({ id: uid(), type: 'ping' });
+    if (pendingLearnSlot) {
+      learning = true;
+      queueCommand({ id: uid(), type: 'learn', enabled: true });
+      const remote = findRemote(pendingLearnSlot.remoteId);
+      log(pendingLearnSlot.label
+        ? `Learning into the ${pendingLearnSlot.label} space${remote ? ` on ${remote.name}` : ''} — press that button on the physical remote.`
+        : `Learning a new button${remote ? ` for ${remote.name}` : ''} — press a button on the physical remote.`);
+      showPage('remote');
+    }
+    setConnectionUi();
   } catch (error) {
     log(`Connection failed: ${error.message}`);
   }
@@ -856,6 +1070,7 @@ function disconnect() {
   if (bluetoothDevice?.gatt?.connected) bluetoothDevice.gatt.disconnect();
 }
 
+/* ---- Wiring ---- */
 $('connectButton').addEventListener('click', connect);
 $('disconnectButton').addEventListener('click', disconnect);
 $('pingButton').addEventListener('click', () => queueCommand({ id: uid(), type: 'ping' }));
@@ -865,140 +1080,112 @@ $('learnButton').addEventListener('click', () => {
   setConnectionUi();
   log(learning ? 'Learning mode on. Press a button on the physical remote.' : 'Learning mode off.');
 });
+$('replayCaptureButton').addEventListener('click', () => {
+  if (!lastCapture) return;
+  sendPayload({ label: 'captured signal', action: 'learned', payload: capturePayload(lastCapture) });
+});
+
+document.querySelectorAll('[data-nav]').forEach((el) => {
+  el.addEventListener('click', () => showPage(el.dataset.nav));
+});
+$('openLibraryButton').addEventListener('click', () => showPage('library'));
+$('remoteBackButton').addEventListener('click', () => {
+  if (session.dirty && !confirm('You have unsaved changes. Leave without saving?')) return;
+  session.dirty = false;
+  showPage(session.groupId ? 'home' : 'library');
+});
+$('remoteGroupSelect').addEventListener('change', (event) => {
+  const groupId = event.target.value || null;
+  if (!groupId) {
+    session.groupId = null;
+    renderRemote();
+    return;
+  }
+  const group = findGroup(groupId);
+  if (!group) return;
+  if (!group.remoteIds.includes(session.remoteId)) {
+    if (!confirm(`Add "${session.draft.name}" to ${group.name} and view it there?`)) {
+      renderRemote();
+      return;
+    }
+    group.remoteIds.push(session.remoteId);
+    saveState();
+  }
+  session.groupId = group.id;
+  renderAll();
+});
+$('switchPrev').addEventListener('click', () => switchInGroup(-1));
+$('switchNext').addEventListener('click', () => switchInGroup(1));
 
 $('addGroupButton').addEventListener('click', () => {
   const name = prompt('Group name', 'Travel');
   if (!name) return;
-  const group = { id: uid(), name };
-  state.groups.push(group);
-  state.selectedGroupId = group.id;
-  state.selectedDeviceId = null;
+  state.groups.push({ id: uid(), name, remoteIds: [] });
   saveState();
   renderAll();
-});
-
-$('deleteDeviceButton').addEventListener('click', () => {
-  const device = selectedDevice();
-  if (!device || !confirm(`Delete "${device.name}"?`)) return;
-  state.devices = state.devices.filter((item) => item.id !== device.id);
-  state.selectedDeviceId = state.devices.find((item) => item.groupId === state.selectedGroupId)?.id || null;
-  saveState();
-  renderAll();
+  log(`Created group "${name}". Add controllers from the library.`);
 });
 
 $('librarySearch').addEventListener('input', renderLibrary);
-$('builderRemote').addEventListener('change', renderBuilderButtons);
+$('filterType').addEventListener('change', renderLibrary);
+$('filterBrand').addEventListener('change', renderLibrary);
+$('filterOrigin').addEventListener('change', renderLibrary);
 
 $('createCustomButton').addEventListener('click', () => {
-  const name = prompt('Custom remote name', 'My Custom Remote');
+  const name = prompt('Remote name', 'My Remote');
   if (!name) return;
   const kindAnswer = (prompt('Layout kind: tv, ac, led, speaker, fan, projector, or custom', 'custom') || 'custom').trim().toLowerCase();
   const template = REMOTE_TEMPLATES[kindAnswer] ? kindAnswer : 'custom';
-  const device = {
-    id: uid(),
-    name,
-    groupId: state.selectedGroupId,
-    category: REMOTE_TEMPLATES[template].label,
-    template,
-    source: 'custom',
-    buttons: []
+  const baseAnswer = prompt('Base it on an existing remote? Type part of its name, or leave blank for a blank layout.', '');
+  let buttons = [];
+  let brand = 'Custom';
+  let category = REMOTE_TEMPLATES[template].label;
+  if (baseAnswer?.trim()) {
+    const base = allRemotes().find((remote) =>
+      remote.name.toLowerCase().includes(baseAnswer.trim().toLowerCase()));
+    if (base) {
+      buttons = clone(base.buttons).map((button) => ({ ...button, id: uid() }));
+      brand = base.brand || 'Custom';
+      category = base.category;
+      log(`Based "${name}" on "${base.name}" (${buttons.length} buttons copied).`);
+    } else {
+      log(`No remote matching "${baseAnswer}" — starting blank.`);
+    }
+  }
+  const remote = {
+    id: uid(), name, brand, category, template,
+    readonly: false, buttons
   };
-  state.devices.push(device);
-  state.selectedDeviceId = device.id;
+  state.library.push(remote);
   saveState();
-  renderAll();
-  log(`Created custom remote "${name}".`);
+  log(`Created "${name}" in the library. Opening it standalone — it is not in any group.`);
+  openRemote(remote.id, null);
 });
 
+$('builderRemote').addEventListener('change', renderBuilderButtons);
 $('addLibraryButton').addEventListener('click', () => {
-  const device = selectedDevice();
-  if (!device) {
-    alert('Select or create a device first.');
-    return;
-  }
-  const remote = SAMPLE_LIBRARY.find((item) => item.id === $('builderRemote').value);
-  const sourceButton = remote.buttons.find((item) => item.id === $('builderButton').value);
+  const remote = session.draft;
+  if (!remote || remote.readonly) return;
+  const source = findRemote($('builderRemote').value);
+  const sourceButton = source?.buttons.find((button) => button.id === $('builderButton').value);
+  if (!sourceButton) return;
   const copied = clone(sourceButton);
   copied.id = uid();
-  if ($('builderLabel').value.trim()) copied.label = $('builderLabel').value.trim();
-  assignButtonToDevice(device, copied);
-  saveState();
-  renderAll();
-  log(`Added ${copied.label} from ${remote.name} to ${device.name}.`);
-});
-
-const SUPPORTED_CAPTURE_PROTOCOLS = ['NEC', 'SONY', 'RC5', 'RC6', 'SAMSUNG', 'LG', 'JVC', 'DENON', 'COOLIX'];
-
-function capturePayload(capture) {
-  const protocol = String(capture.protocol || '').toUpperCase();
-  if (protocol !== 'UNKNOWN' && SUPPORTED_CAPTURE_PROTOCOLS.includes(protocol)) {
-    return {
-      kind: 'protocol',
-      protocol,
-      code: capture.code,
-      bits: capture.bits,
-      repeat: protocolMinRepeat(protocol)
-    };
+  if ($('builderLabel').value.trim()) {
+    copied.label = $('builderLabel').value.trim();
+    copied.action = normalizeAction(copied.label);
   }
-  return {
-    kind: 'raw',
-    carrierKhz: capture.carrierKhz || 38,
-    timings: capture.timings,
-    repeat: 0
-  };
-}
-
-$('replayCaptureButton').addEventListener('click', () => {
-  if (!lastCapture) return;
-  sendPayload({
-    label: 'captured signal',
-    action: 'learned',
-    payload: capturePayload(lastCapture)
-  });
+  pushUndo();
+  assignButtonToRemote(remote, copied);
+  renderRemote();
+  log(`Added ${copied.label} from ${source.name}. Save to commit.`);
 });
-
-$('saveCaptureButton').addEventListener('click', () => {
-  if (!lastCapture) return;
-  const label = $('captureName').value.trim() || 'Learned button';
-  let device;
-  if ($('captureTarget').value === '__new__') {
-    const name = prompt('Custom remote name', 'Learned Remote');
-    if (!name) return;
-    device = {
-      id: uid(),
-      name,
-      groupId: state.selectedGroupId,
-      category: 'Custom',
-      template: 'custom',
-      source: 'learned',
-      buttons: []
-    };
-    state.devices.push(device);
-  } else {
-    device = state.devices.find((item) => item.id === $('captureTarget').value);
-  }
-  if (!device) return;
-
-  assignButtonToDevice(device, {
-    id: uid(),
-    label,
-    icon: '◉',
-    action: normalizeAction(label),
-    payload: capturePayload(lastCapture)
-  });
-  state.selectedGroupId = device.groupId;
-  state.selectedDeviceId = device.id;
-  saveState();
-  renderAll();
-  log(`Saved learned button "${label}" to ${device.name}.`);
-});
-
 
 $('flipperImportInput').addEventListener('change', async (event) => {
   const files = [...event.target.files];
   event.target.value = '';
   if (!files.length || !window.PocketIrFlipper) return;
-  let imported = 0;
+  let lastImported = null;
   const skipped = [];
   for (const file of files) {
     try {
@@ -1006,28 +1193,28 @@ $('flipperImportInput').addEventListener('change', async (event) => {
       skipped.push(...parsed.skipped.map((item) => `${file.name}: ${item}`));
       if (!parsed.buttons.length) continue;
       const name = file.name.replace(/\.ir$/i, '').replace(/[_-]+/g, ' ').trim() || 'Imported remote';
-      const device = {
-        id: uid(),
-        name,
-        groupId: state.selectedGroupId,
-        category: window.PocketIrFlipper.categoryForFilename(file.name),
-        template: templateForDevice({ category: window.PocketIrFlipper.categoryForFilename(file.name), template: '' }),
-        source: 'flipper-ir',
+      const category = window.PocketIrFlipper.categoryForFilename(file.name);
+      const remote = {
+        id: uid(), name, brand: 'Imported', category,
+        template: templateForDevice({ category, template: '' }),
+        readonly: false,
         buttons: parsed.buttons.map((button) => ({ ...button, id: uid(), wide: false }))
       };
-      state.devices.push(device);
-      state.selectedDeviceId = device.id;
-      imported += 1;
-      log(`Imported ${name}: ${device.buttons.length} buttons into ${selectedGroup()?.name || 'group'}.`);
+      state.library.push(remote);
+      lastImported = remote;
+      log(`Imported ${name} into the library: ${remote.buttons.length} buttons.`);
     } catch (error) {
       skipped.push(`${file.name}: ${error.message}`);
     }
   }
-  if (imported) { saveState(); renderAll(); }
+  if (lastImported) {
+    saveState();
+    openRemote(lastImported.id, null);
+  }
   if (skipped.length) {
     log(`Skipped ${skipped.length} unsupported button(s): ${skipped.slice(0, 8).join('; ')}${skipped.length > 8 ? '; ...' : ''}`);
   }
-  if (!imported) alert('No supported buttons found in those .ir files. Supported: NEC, NECext, Samsung32, Sony SIRC, and raw signals.');
+  if (!lastImported) alert('No supported buttons found in those .ir files. Supported: NEC, NECext, Samsung32, Sony SIRC, and raw signals.');
 });
 
 $('exportButton').addEventListener('click', () => {
@@ -1045,9 +1232,12 @@ $('importInput').addEventListener('change', async (event) => {
   if (!file) return;
   try {
     const parsed = JSON.parse(await file.text());
-    if (!parsed.groups?.length || !Array.isArray(parsed.devices)) throw new Error('Invalid PocketIR backup.');
-    state = parsed;
+    if (Array.isArray(parsed.groups) && Array.isArray(parsed.library)) state = parsed;
+    else if (parsed.groups?.length && Array.isArray(parsed.devices)) state = migrateLegacy(parsed);
+    else throw new Error('Invalid PocketIR backup.');
     saveState();
+    session.draft = null;
+    showPage('home');
     renderAll();
     log('Imported PocketIR backup.');
   } catch (error) {
@@ -1057,13 +1247,16 @@ $('importInput').addEventListener('change', async (event) => {
 });
 
 $('resetButton').addEventListener('click', () => {
-  if (!confirm('Reset groups/devices to the demo data?')) return;
+  if (!confirm('Reset groups and your custom library to the demo data?')) return;
   state = defaultState();
+  session.draft = null;
   saveState();
+  showPage('home');
   renderAll();
   log('Demo data reset.');
 });
 
 if (!navigator.bluetooth) $('bluetoothWarning').classList.remove('hidden');
+saveState();
 renderAll();
-log('PocketIR web MVP loaded.');
+log(`PocketIR loaded: ${DEFAULT_LIBRARY.length} default controllers in the library, ${state.library.length} custom.`);
