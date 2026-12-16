@@ -96,6 +96,31 @@ const DEFAULT_LIBRARY = [
   ...presetBrands('Custom', 'custom', ['Generic'])
 ];
 
+/* Bundled Flipper-IRDB remotes (docs/irdb-library.js), decoded into the
+   same read-only default shape. Duplicate one to edit/learn into it. */
+if (Array.isArray(window.POCKETIR_IRDB)) {
+  window.POCKETIR_IRDB.forEach(([name, brand, category, template, buttons], index) => {
+    DEFAULT_LIBRARY.push({
+      id: `irdb-${index}`,
+      name,
+      brand,
+      category,
+      template,
+      readonly: true,
+      source: 'Flipper-IRDB',
+      buttons: buttons.map(([label, action, protocol, code, bits]) => ({
+        id: uid(),
+        label,
+        icon: '◉',
+        action,
+        payload: protocol === 'RAW'
+          ? { kind: 'raw', carrierKhz: code, timings: String(bits).split(',').map(Number), repeat: 0 }
+          : { kind: 'protocol', protocol, code, bits, repeat: protocol === 'SONY' ? 2 : 0 }
+      }))
+    });
+  });
+}
+
 /* ---- Real-controller layouts -------------------------------------------
    Each device kind gets a physical-remote layout made of preset slots.
    A slot with no learned/library button renders as a ghost outline:
@@ -532,7 +557,8 @@ function renderLibrary() {
   $('librarySections').innerHTML = sections.length ? sections.map(([category, remotes]) => `
     <section class="library-section">
       <h2>${escapeHtml(category)} <span class="muted">(${remotes.length})</span></h2>
-      <div class="library-grid">${remotes.map(libraryCardHtml).join('')}</div>
+      <div class="library-grid">${remotes.slice(0, 24).map(libraryCardHtml).join('')}</div>
+      ${remotes.length > 24 ? `<p class="muted">Showing 24 of ${remotes.length} — search or filter by brand to narrow it down.</p>` : ''}
     </section>`).join('')
     : '<p class="muted">No controllers match those filters.</p>';
 
