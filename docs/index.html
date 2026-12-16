@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#0b0f0c">
   <meta name="description" content="PocketIR — ESP32 universal IR remote controlled from your phone over Bluetooth LE.">
   <title>PocketIR</title>
-  <link rel="stylesheet" href="styles.css?v=20261216e">
+  <link rel="stylesheet" href="styles.css?v=20261216f">
 </head>
 <body>
   <!-- HOME -->
@@ -140,27 +140,6 @@
       <div id="remoteGrid" class="remote-grid"></div>
       <p class="hint" id="remoteHint"></p>
 
-      <details class="card" id="editPanel">
-        <summary>Edit tools</summary>
-        <div id="captureBox" class="capture-box">No capture yet. Tap a dashed space on the remote to learn into it.</div>
-        <div class="button-row">
-          <button id="learnButton" disabled>Start learning</button>
-          <button id="replayCaptureButton" disabled>Replay capture</button>
-        </div>
-        <label>
-          Mix in a library button — remote
-          <select id="builderRemote"></select>
-        </label>
-        <label>
-          Button
-          <select id="builderButton"></select>
-        </label>
-        <label>
-          Add as
-          <input id="builderLabel" type="text" placeholder="Leave blank to keep original label">
-        </label>
-        <button id="addLibraryButton" class="primary">Add button to this remote</button>
-      </details>
     </main>
 
     <nav class="remote-switcher hidden" id="remoteSwitcher" aria-label="Switch controller in group">
@@ -174,8 +153,45 @@
     </nav>
   </div>
 
-  <script src="flipper-import.js?v=20261216e"></script>
-  <script src="irdb-library.js?v=20261216e"></script>
-  <script src="app.js?v=20261216e"></script>
+
+  <!-- LEARN / NEW BUTTON MODAL -->
+  <div id="learnModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="learnModalTitle">
+    <div class="modal-card">
+      <h2 id="learnModalTitle">Learn button</h2>
+      <p class="muted" id="learnModalHint"></p>
+      <div id="learnStatus" class="capture-box">Press “Start learning”, then press the button on the physical remote.</div>
+      <div id="newButtonFields" class="hidden">
+        <label>Button name
+          <input id="newButtonName" type="text" placeholder="Movie mode, HDMI 2, Turbo...">
+        </label>
+        <span class="field-label">Icon</span>
+        <div id="iconPicker" class="icon-picker"></div>
+        <span class="field-label">Color</span>
+        <div id="colorPicker" class="color-picker"></div>
+      </div>
+      <div class="button-row">
+        <button id="learnStartButton" class="primary">Start learning</button>
+        <button id="learnConnectButton" class="hidden">Connect ESP32</button>
+      </div>
+      <details class="copy-from">
+        <summary>Or copy a button from another controller</summary>
+        <label>Controller
+          <select id="copyRemote"></select>
+        </label>
+        <label>Button
+          <select id="copyButton"></select>
+        </label>
+        <button id="copyUseButton">Use this button</button>
+      </details>
+      <div class="modal-actions">
+        <button id="learnCancelButton">Cancel</button>
+        <button id="learnSaveButton" class="primary" disabled>Save</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="flipper-import.js?v=20261216f"></script>
+  <script src="irdb-library.js?v=20261216f"></script>
+  <script src="app.js?v=20261216f"></script>
 </body>
 </html>

@@ -594,3 +594,57 @@ details.card summary { cursor: pointer; font-weight: 750; min-height: 44px; disp
 @media (prefers-reduced-transparency: reduce) {
   .page-bar, .remote-switcher { background: var(--bg); -webkit-backdrop-filter: none; backdrop-filter: none; }
 }
+
+/* ---- Learn modal ---- */
+.modal-backdrop {
+  position: fixed; inset: 0; z-index: 50;
+  background: rgba(4, 8, 5, 0.66);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+  display: grid; place-items: end center;
+  padding: 1rem;
+}
+.modal-backdrop.hidden { display: none !important; }
+.modal-card {
+  width: min(520px, 100%);
+  max-height: calc(100dvh - 2rem);
+  overflow: auto;
+  background: var(--panel);
+  border: 1px solid var(--border-strong);
+  border-radius: 26px;
+  padding: 1.25rem;
+  box-shadow: 0 30px 80px rgba(0,0,0,0.55);
+  display: grid; gap: 0.8rem;
+  animation: modal-in 220ms var(--ease-out);
+}
+@keyframes modal-in { from { opacity: 0; transform: translateY(14px) scale(0.98); } }
+.modal-card h2 { margin: 0; font-size: 1.35rem; }
+.modal-card p { margin: 0; }
+.modal-card .capture-box { margin: 0; min-height: 0; }
+.field-label { display: block; margin: 0.7rem 0 0.4rem; color: var(--muted); font-size: 0.92rem; font-weight: 600; }
+.icon-picker { display: grid; grid-template-columns: repeat(8, 1fr); gap: 0.45rem; }
+.picker-icon {
+  min-height: 48px; padding: 0.4rem; border-radius: 14px;
+  display: grid; place-items: center;
+}
+.picker-icon .btn-icon { width: 23px; height: 23px; }
+.picker-icon.selected, .picker-color.selected { border-color: var(--green); background: var(--green-dim); }
+.color-picker { display: flex; gap: 0.55rem; flex-wrap: wrap; }
+.picker-color {
+  width: 44px; height: 44px; min-height: 44px; border-radius: 50%; padding: 0;
+  background: var(--swatch);
+}
+.picker-color[data-picker-color=""] { background: var(--panel-2); }
+.copy-from summary { cursor: pointer; font-weight: 700; min-height: 44px; display: flex; align-items: center; }
+.modal-actions { display: flex; gap: 0.6rem; justify-content: flex-end; border-top: 1px solid var(--border); padding-top: 0.9rem; }
+.modal-actions button { min-width: 110px; }
+@media (min-width: 640px) { .modal-backdrop { place-items: center; } }
+@media (prefers-reduced-motion: reduce) { .modal-card { animation: none; } }
+
+.toolbar-group { margin: 0; display: flex; align-items: center; gap: 0.45rem; font-size: 0.88rem; }
+.toolbar-group select { margin: 0; width: auto; min-height: 44px; padding: 0.45rem 0.6rem; }
+.extras-heading { display: flex; justify-content: space-between; align-items: center; gap: 0.6rem; margin-bottom: 0.6rem; }
+.extras-heading h3 { margin: 0; }
+.extra-reorder { display: grid; gap: 0.35rem; }
+.reorder-controls { display: flex; gap: 0.35rem; }
+.reorder-controls button { flex: 1; min-height: 44px; }

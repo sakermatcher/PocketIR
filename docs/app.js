@@ -135,6 +135,20 @@ const ICON_PATHS = {
   back: '<path d="M9 6L4 11l5 5"/><path d="M4 11h10a6 6 0 0 1 0 12h-3"/>',
   mute: '<path d="M4 10v4h4l5 4V6l-5 4H4z"/><path d="M16 9l6 6M22 9l-6 6"/>',
   volume: '<path d="M4 10v4h4l5 4V6l-5 4H4z"/><path d="M16 9a4 4 0 0 1 0 6"/><path d="M18.5 6.5a8 8 0 0 1 0 11"/>',
+  volume_down: '<path d="M4 10v4h4l5 4V6l-5 4H4z"/><path d="M16.5 9.5a3.5 3.5 0 0 1 0 5"/>',
+  temp_up: '<path d="M10 4a2 2 0 0 1 4 0v9.3a4.5 4.5 0 1 1-4 0z"/><path d="M18 5v6M15 8h6"/>',
+  temp_down: '<path d="M10 4a2 2 0 0 1 4 0v9.3a4.5 4.5 0 1 1-4 0z"/><path d="M15 8h6"/>',
+  info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><circle cx="12" cy="8" r="0.5" fill="currentColor"/>',
+  guide: '<rect x="4" y="5" width="16" height="14" rx="2"/><path d="M4 10h16M9 10v9"/>',
+  bluetooth: '<path d="M7 8l10 8-5 4V4l5 4L7 16"/>',
+  cool: '<path d="M12 3v18M5 7l14 10M19 7L5 17"/><path d="M12 3l-2 3M12 3l2 3M12 21l-2-3M12 21l2-3"/>',
+  heat: '<path d="M12 3c1 4-4 5-4 9a4.5 4.5 0 0 0 9 0c0-2-1-3-2-5 3 1 5 4 5 7a8 8 0 1 1-16 0c0-5 5-7 8-11z"/>',
+  freeze: '<rect x="6" y="5" width="12" height="14" rx="2"/><path d="M10 9v6M14 9v6"/>',
+  blank: '<rect x="4" y="6" width="16" height="12" rx="2"/><path d="M4 6l16 12"/>',
+  star: '<path d="M12 3l2.7 5.6 6.1.8-4.5 4.2 1.1 6L12 16.7 6.6 19.6l1.1-6L3.2 9.4l6.1-.8z"/>',
+  heart: '<path d="M12 20s-7-4.5-9-9a5 5 0 0 1 9-3 5 5 0 0 1 9 3c-2 4.5-9 9-9 9z"/>',
+  bulb: '<path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 1 3.5 10.9c-.7.5-1 1.2-1 2.1h-5c0-.9-.3-1.6-1-2.1A6 6 0 0 1 12 3z"/>',
+  mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>',
   plus: '<path d="M12 5v14M5 12h14"/>',
   minus: '<path d="M5 12h14"/>',
   chevron_up: '<path d="M6 15l6-6 6 6"/>',
@@ -174,6 +188,7 @@ function iconForAction(action, label = '') {
   const a = `${action || ''} ${label || ''}`.toLowerCase();
   if (/power|standby/.test(a)) return 'power';
   if (/mute/.test(a)) return 'mute';
+  if (/volume_down|vol_dn|vol_down|volume.*-|vol.*-/.test(a)) return 'volume_down';
   if (/volume|vol/.test(a)) return 'volume';
   if (/brightness|bright|dim/.test(a)) return 'brightness';
   if (/input|source/.test(a)) return 'input';
@@ -187,7 +202,16 @@ function iconForAction(action, label = '') {
   if (/prev|rewind|rw/.test(a)) return 'previous';
   if (/stop/.test(a)) return 'stop';
   if (/channel|ch_|ch /.test(a)) return /down|-|minus/.test(a) ? 'chevron_down' : 'chevron_up';
+  if (/temp_up|temperature_up|temp.*\+/.test(a)) return 'temp_up';
+  if (/temp_down|temp_dn|temperature_down|temp.*-/.test(a)) return 'temp_down';
   if (/temp/.test(a)) return 'temp';
+  if (/info|display/.test(a)) return 'info';
+  if (/guide|epg/.test(a)) return 'guide';
+  if (/bluetooth|\bbt\b/.test(a)) return 'bluetooth';
+  if (/cool/.test(a)) return 'cool';
+  if (/heat/.test(a)) return 'heat';
+  if (/freeze/.test(a)) return 'freeze';
+  if (/blank|av_mute/.test(a)) return 'blank';
   if (/mode/.test(a)) return 'mode';
   if (/fan/.test(a)) return 'fan';
   if (/swing|oscillat|direction/.test(a)) return 'swing';
@@ -211,28 +235,34 @@ const REMOTE_TEMPLATES = {
   tv: {
     label: 'TV',
     rows: [
-      [SLOT('power', 'Power', 'round'), SLOT('input', 'Input', 'pill', ['source']), SLOT('menu', 'Menu')],
-      [SLOT('home', 'Home'), SLOT('back', 'Back'), SLOT('mute', 'Mute')],
+      [SLOT('power', 'Power', 'round', ['standby']), SLOT('input', 'Input', 'pill', ['source']), SLOT('menu', 'Menu')],
+      [SLOT('home', 'Home'), SLOT('back', 'Back', 'pill', ['return']), SLOT('exit', 'Exit')],
       'dpad',
       ['rocker:volume', 'rocker:channel'],
-      [SLOT('play_pause', 'Play/Pause', 'pill', ['play', 'pause']), SLOT('previous', 'Prev'), SLOT('next', 'Next')]
+      [SLOT('mute', 'Mute'), SLOT('info', 'Info', 'pill', ['display']), SLOT('guide', 'Guide', 'pill', ['epg'])],
+      [SLOT('sleep', 'Sleep'), SLOT('settings', 'Settings', 'pill', ['setup']), SLOT('aspect', 'Aspect', 'pill', ['ratio', 'zoom'])],
+      [SLOT('previous', 'Prev', 'pill', ['prev']), SLOT('play_pause', 'Play/Pause', 'pill', ['play', 'pause']), SLOT('next', 'Next')],
+      [SLOT('stop', 'Stop'), SLOT('audio', 'Audio', 'pill', ['sound']), SLOT('subtitle', 'Subtitle', 'pill', ['cc', 'subtitles'])]
     ]
   },
   ac: {
     label: 'AC',
     rows: [
-      [SLOT('power', 'Power', 'round'), SLOT('mode', 'Mode'), SLOT('fan', 'Fan', 'pill', ['fan_speed'])],
+      [SLOT('power', 'Power', 'round', ['on', 'power_on']), SLOT('mode', 'Mode'), SLOT('fan', 'Fan', 'pill', ['fan_speed', 'speed'])],
       ['rocker:temp'],
+      [SLOT('cool', 'Cool'), SLOT('heat', 'Heat'), SLOT('dry', 'Dry', 'pill', ['dh', 'dehumidify'])],
+      [SLOT('auto', 'Auto'), SLOT('turbo', 'Turbo', 'pill', ['powerful']), SLOT('eco', 'Eco', 'pill', ['energy_saver'])],
       [SLOT('swing', 'Swing', 'pill', ['oscillate', 'direction']), SLOT('timer', 'Timer'), SLOT('sleep', 'Sleep')],
-      [SLOT('eco', 'Eco'), SLOT('brightness', 'Display', 'pill', ['display', 'light']), SLOT('settings', 'Settings', 'pill', ['setup'])]
+      [SLOT('brightness', 'Display', 'pill', ['display', 'light', 'led']), SLOT('settings', 'Settings', 'pill', ['setup']), SLOT('power_off', 'Off', 'pill', ['off'])]
     ]
   },
   led: {
     label: 'LED',
     rows: [
-      [SLOT('power_on', 'On', 'round', ['on']), SLOT('power_off', 'Off', 'round', ['off']), SLOT('brightness_up', 'Bright +', 'pill', ['bright_up']), SLOT('brightness_down', 'Bright −', 'pill', ['bright_down'])],
+      [SLOT('power_on', 'On', 'round', ['on']), SLOT('power_off', 'Off', 'round', ['off']), SLOT('brightness_up', 'Bright +', 'pill', ['bright_up', 'brighter']), SLOT('brightness_down', 'Bright −', 'pill', ['bright_dn', 'brightness_dn', 'dim'])],
       'colors',
-      [SLOT('effect_flash', 'Flash', 'pill', ['flash']), SLOT('effect_strobe', 'Strobe', 'pill', ['strobe']), SLOT('effect_fade', 'Fade', 'pill', ['fade']), SLOT('effect_smooth', 'Smooth', 'pill', ['smooth'])]
+      [SLOT('effect_flash', 'Flash', 'pill', ['flash']), SLOT('effect_strobe', 'Strobe', 'pill', ['strobe']), SLOT('effect_fade', 'Fade', 'pill', ['fade']), SLOT('effect_smooth', 'Smooth', 'pill', ['smooth'])],
+      [SLOT('auto', 'Auto'), SLOT('mode', 'Mode'), SLOT('timer', 'Timer'), SLOT('speed', 'Speed')]
     ]
   },
   speaker: {
@@ -240,31 +270,42 @@ const REMOTE_TEMPLATES = {
     rows: [
       [SLOT('power', 'Power', 'round'), SLOT('input', 'Input', 'pill', ['source', 'mode']), SLOT('mute', 'Mute')],
       ['rocker:volume'],
-      [SLOT('previous', 'Prev'), SLOT('play_pause', 'Play/Pause', 'round-lg', ['play', 'pause']), SLOT('next', 'Next')],
-      [SLOT('settings', 'EQ', 'pill', ['eq', 'bass', 'treble']), SLOT('sleep', 'Sleep'), SLOT('timer', 'Timer')]
+      [SLOT('previous', 'Prev', 'pill', ['prev']), SLOT('play_pause', 'Play/Pause', 'round-lg', ['play', 'pause']), SLOT('next', 'Next')],
+      [SLOT('bluetooth', 'Bluetooth', 'pill', ['bt']), SLOT('settings', 'EQ', 'pill', ['eq']), SLOT('sleep', 'Sleep')],
+      [SLOT('movie', 'Movie'), SLOT('music', 'Music'), SLOT('night', 'Night')],
+      [SLOT('bass_up', 'Bass +'), SLOT('bass_down', 'Bass −', 'pill', ['bass_dn']), SLOT('timer', 'Timer')]
     ]
   },
   fan: {
     label: 'Fan',
     rows: [
-      [SLOT('power', 'Power', 'round'), SLOT('speed', 'Speed', 'pill', ['fan_speed']), SLOT('mode', 'Mode')],
-      [SLOT('swing', 'Oscillate', 'pill', ['oscillate', 'rotate']), SLOT('timer', 'Timer'), SLOT('sleep', 'Sleep')]
+      [SLOT('power', 'Power', 'round', ['on', 'fan_power']), SLOT('speed', 'Speed', 'pill', ['fan_speed']), SLOT('mode', 'Mode')],
+      [SLOT('speed_up', 'Speed +', 'pill', ['faster', 'plus']), SLOT('speed_down', 'Speed −', 'pill', ['slower', 'minus']), SLOT('swing', 'Oscillate', 'pill', ['oscillate', 'osc', 'oscillation', 'rotate', 'rotation'])],
+      [SLOT('timer', 'Timer', 'pill', ['off_timer']), SLOT('sleep', 'Sleep'), SLOT('light', 'Light', 'pill', ['led'])],
+      [SLOT('auto', 'Auto'), SLOT('breeze', 'Breeze', 'pill', ['natural']), SLOT('power_off', 'Off', 'pill', ['off'])]
     ]
   },
   projector: {
     label: 'Projector',
     rows: [
-      [SLOT('power', 'Power', 'round'), SLOT('input', 'Source', 'pill', ['source']), SLOT('menu', 'Menu')],
+      [SLOT('power', 'Power', 'round', ['standby']), SLOT('input', 'Source', 'pill', ['source']), SLOT('menu', 'Menu')],
       'dpad',
-      [SLOT('back', 'Back'), SLOT('mute', 'Mute'), SLOT('settings', 'Settings', 'pill', ['setup', 'focus', 'zoom'])]
+      ['rocker:volume'],
+      [SLOT('back', 'Back', 'pill', ['return', 'esc', 'exit']), SLOT('mute', 'Mute'), SLOT('home', 'Home')],
+      [SLOT('freeze', 'Freeze'), SLOT('blank', 'Blank', 'pill', ['av_mute']), SLOT('aspect', 'Aspect')],
+      [SLOT('keystone', 'Keystone'), SLOT('zoom', 'Zoom', 'pill', ['zoom_up']), SLOT('focus', 'Focus')],
+      [SLOT('settings', 'Settings', 'pill', ['setup']), SLOT('brightness', 'Bright', 'pill', ['brightness']), SLOT('auto', 'Auto')]
     ]
   },
   custom: {
     label: 'Custom',
     rows: [
-      [SLOT('power', 'Power', 'round'), SLOT('menu', 'Menu'), SLOT('back', 'Back')],
+      [SLOT('power', 'Power', 'round', ['standby']), SLOT('input', 'Input', 'pill', ['source']), SLOT('menu', 'Menu')],
+      [SLOT('home', 'Home'), SLOT('back', 'Back', 'pill', ['return']), SLOT('exit', 'Exit')],
       'dpad',
-      ['rocker:volume']
+      ['rocker:volume', 'rocker:channel'],
+      [SLOT('mute', 'Mute'), SLOT('info', 'Info', 'pill', ['display']), SLOT('guide', 'Guide', 'pill', ['epg'])],
+      [SLOT('previous', 'Prev', 'pill', ['prev']), SLOT('play_pause', 'Play/Pause', 'pill', ['play', 'pause']), SLOT('next', 'Next')]
     ]
   }
 };
@@ -304,32 +345,83 @@ function buttonMatchesSlot(button, slot) {
 
 let pendingLearnSlot = null;
 
-function startLearningInto(remote, slot) {
+let learnModalState = null;
+const PICKER_ICONS = ['power','volume','volume_down','mute','play','pause','play_pause','next','previous','stop','home','back','menu','input','brightness','mode','fan','swing','timer','temp','sleep','eco','cool','heat','bluetooth','info','guide','settings','star','heart','bulb','mic','effect','speed','rotate','generic'];
+const PICKER_COLORS = ['', '#39ff88', '#ff7a72', '#ffd84d', '#4d8dff', '#ff6fb5', '#3dd6dc', '#ff9a3d', '#f2f7f3'];
+
+function openLearnModal(remote, slot, blankButtonId = null) {
+  learnModalState = {
+    remoteId: remote.id,
+    slot,
+    blankButtonId,
+    capture: null,
+    copiedButton: null,
+    icon: slot ? iconForAction(slot.action, slot.label) : 'generic',
+    color: ''
+  };
+  pendingLearnSlot = { remoteId: remote.id, action: slot?.action || null, label: slot?.label || null };
+  $('learnModalTitle').textContent = slot ? `Learn “${slot.label}”` : 'New button';
+  $('learnModalHint').textContent = slot
+    ? `This fills the ${slot.label} space on ${remote.name}. Nothing changes until you tap Save.`
+    : `Adds a new button to ${remote.name}'s More buttons. Nothing changes until you tap Save.`;
+  $('newButtonFields').classList.toggle('hidden', Boolean(slot));
+  $('newButtonName').value = '';
+  $('learnStatus').innerHTML = connected
+    ? 'Press “Start learning”, then press the button on the physical remote.'
+    : 'The ESP32 is not connected yet. Connect it here — you will stay on this controller.';
+  $('learnStartButton').disabled = !connected;
+  $('learnConnectButton').classList.toggle('hidden', connected);
+  $('learnSaveButton').disabled = true;
+  renderIconPicker();
+  renderColorPicker();
+  renderCopyPicker();
+  $('learnModal').classList.remove('hidden');
+}
+
+function closeLearnModal() {
+  learnModalState = null;
+  pendingLearnSlot = null;
+  $('learnModal').classList.add('hidden');
+}
+
+function renderIconPicker() {
+  $('iconPicker').innerHTML = PICKER_ICONS.map((name) =>
+    `<button type="button" class="picker-icon ${learnModalState?.icon === name ? 'selected' : ''}" data-picker-icon="${name}" aria-label="${name} icon">${iconSvg(name)}</button>`).join('');
+  document.querySelectorAll('[data-picker-icon]').forEach((el) => {
+    el.addEventListener('click', () => { learnModalState.icon = el.dataset.pickerIcon; renderIconPicker(); });
+  });
+}
+
+function renderColorPicker() {
+  $('colorPicker').innerHTML = PICKER_COLORS.map((color) =>
+    `<button type="button" class="picker-color ${learnModalState?.color === color ? 'selected' : ''}" data-picker-color="${color}" style="--swatch:${color || 'transparent'}" aria-label="${color ? `Color ${color}` : 'Default color'}"></button>`).join('');
+  document.querySelectorAll('[data-picker-color]').forEach((el) => {
+    el.addEventListener('click', () => { learnModalState.color = el.dataset.pickerColor; renderColorPicker(); });
+  });
+}
+
+function renderCopyPicker() {
+  const remotes = allRemotes().filter((remote) => remote.buttons.length && remote.id !== learnModalState?.remoteId);
+  $('copyRemote').innerHTML = remotes.map((remote) =>
+    `<option value="${remote.id}">${escapeHtml(remote.name)}</option>`).join('');
+  renderCopyButtons();
+}
+function renderCopyButtons() {
+  const remote = findRemote($('copyRemote').value);
+  $('copyButton').innerHTML = (remote?.buttons || []).filter((b) => b.payload).map((button) =>
+    `<option value="${button.id}">${escapeHtml(button.label)} (${escapeHtml(button.action)})</option>`).join('');
+}
+
+function startLearningInto(remote, slot, blankButtonId = null) {
   if (remote.readonly) {
     if (confirm(`"${remote.name}" is a default remote and can't be edited. Duplicate it into your library and learn into the copy?`)) {
       const copy = duplicateRemote(remote);
       openRemote(copy.id, session.groupId);
-      startLearningInto(copy, slot);
+      startLearningInto(session.draft, slot);
     }
     return;
   }
-  pendingLearnSlot = slot
-    ? { remoteId: remote.id, action: slot.action, label: slot.label }
-    : { remoteId: remote.id, action: null, label: null };
-  if (!connected) {
-    log(`Connect the ESP32, then press the physical "${slot ? slot.label : 'new'}" button to learn it into ${remote.name}.`);
-    showPage('home');
-    $('connectButton').focus();
-    return;
-  }
-  if (!learning) {
-    learning = true;
-    queueCommand({ id: uid(), type: 'learn', enabled: true });
-    setConnectionUi();
-  }
-  log(slot
-    ? `Learning into the ${slot.label} space on ${remote.name} — press that button on the physical remote.`
-    : `Learning a new button for ${remote.name} — press a button on the physical remote.`);
+  openLearnModal(remote, slot, blankButtonId);
 }
 
 function assignButtonToRemote(remote, button) {
@@ -414,7 +506,8 @@ const session = {
   groupId: null,
   draft: null,
   undoStack: [],
-  dirty: false
+  dirty: false,
+  reordering: false
 };
 
 function saveState() {
@@ -450,8 +543,6 @@ function setConnectionUi() {
   $('connectButton').disabled = connected;
   $('disconnectButton').disabled = !connected;
   $('pingButton').disabled = !connected;
-  $('learnButton').disabled = !connected;
-  $('learnButton').textContent = learning ? 'Stop learning' : 'Start learning';
 }
 
 function showPage(page) {
@@ -641,7 +732,7 @@ function openRemote(remoteId, groupId) {
 
 function pushUndo() {
   if (!session.draft) return;
-  session.undoStack.push(clone(session.draft.buttons));
+  session.undoStack.push({ name: session.draft.name, buttons: clone(session.draft.buttons) });
   if (session.undoStack.length > 40) session.undoStack.shift();
   session.dirty = true;
 }
@@ -662,7 +753,8 @@ function saveDraft() {
 function undoDraft() {
   const previous = session.undoStack.pop();
   if (!previous || !session.draft) return;
-  session.draft.buttons = previous;
+  session.draft.buttons = previous.buttons || previous;
+  if (previous.name) session.draft.name = previous.name;
   session.dirty = session.undoStack.length > 0;
   renderRemote();
 }
@@ -674,8 +766,9 @@ function isRepeatable(button) {
 function remoteButtonHtml(button, shape = 'pill', swatch = null) {
   const isPower = /power/.test(button.action || '');
   const style = swatch ? ` style="--swatch:${swatch}"` : '';
-  return `<button class="remote-button shape-${shape} ${isPower ? 'power' : ''} ${swatch ? 'swatch' : ''}" data-button-id="${button.id}"${style} title="Long-press to delete this button" aria-label="${escapeHtml(button.label)}">
-    ${swatch ? '<span class="swatch-dot"></span>' : iconSvg(iconForAction(button.action, button.label))}
+  const colorStyle = button.color ? ` style="color:${button.color}"` : style;
+  return `<button class="remote-button shape-${shape} ${isPower ? 'power' : ''} ${swatch ? 'swatch' : ''}" data-button-id="${button.id}"${colorStyle} title="Long-press to delete this button" aria-label="${escapeHtml(button.label)}">
+    ${swatch ? '<span class="swatch-dot"></span>' : iconSvg(button.iconName || iconForAction(button.action, button.label))}
     <span class="label">${escapeHtml(button.label)}</span>
   </button>`;
 }
@@ -711,7 +804,13 @@ function renderRemote() {
 
   $('remoteToolbar').innerHTML = `
     <button class="small" id="toolbarDuplicate">Duplicate</button>
-    <button class="small" id="toolbarAddGroup">+ Group</button>
+    ${remote.readonly ? '' : '<button class="small" id="toolbarRename">Rename</button>'}
+    <label class="toolbar-group"><span>Add to group</span>
+      <select id="toolbarAddGroup" aria-label="Add to group">
+        <option value="">Choose group…</option>
+        ${state.groups.map((item) => `<option value="${item.id}" ${item.remoteIds.includes(remote.id) ? 'disabled' : ''}>${escapeHtml(item.name)}${item.remoteIds.includes(remote.id) ? ' (already in)' : ''}</option>`).join('')}
+      </select>
+    </label>
     ${group ? '<button class="small" id="toolbarRemoveGroup">Remove from group</button>' : ''}
     <span class="toolbar-spacer"></span>
     <button class="small" id="toolbarUndo" ${session.undoStack.length ? '' : 'disabled'}>Undo</button>
@@ -722,7 +821,22 @@ function renderRemote() {
     session.dirty = false;
     openRemote(copy.id, null);
   });
-  $('toolbarAddGroup').addEventListener('click', () => addRemoteToGroupPrompt(remote.id));
+  $('toolbarAddGroup').addEventListener('change', (event) => {
+    const group = findGroup(event.target.value);
+    if (!group) return;
+    if (!group.remoteIds.includes(remote.id)) group.remoteIds.push(remote.id);
+    saveState();
+    log(`Added "${remote.name}" to ${group.name}.`);
+    renderAll();
+  });
+  $('toolbarRename')?.addEventListener('click', () => {
+    const name = prompt('Remote name', remote.name);
+    if (!name?.trim()) return;
+    pushUndo();
+    remote.name = name.trim();
+    session.dirty = true;
+    renderRemote();
+  });
   $('toolbarRemoveGroup')?.addEventListener('click', () => {
     if (!group) return;
     group.remoteIds = group.remoteIds.filter((id) => id !== remote.id);
@@ -733,7 +847,6 @@ function renderRemote() {
   });
   $('toolbarUndo').addEventListener('click', undoDraft);
   $('toolbarSave').addEventListener('click', saveDraft);
-  $('editPanel').classList.toggle('hidden', remote.readonly);
 
   const used = new Set();
   const takeButton = (slot) => {
@@ -747,8 +860,8 @@ function renderRemote() {
   };
   const rockerHtml = (kind) => {
     const defs = {
-      volume: [SLOT('volume_up', 'Vol +', 'rocker', ['vol_up']), 'VOL', SLOT('volume_down', 'Vol −', 'rocker', ['vol_down'])],
-      channel: [SLOT('channel_up', 'Ch +', 'rocker', ['ch_up']), 'CH', SLOT('channel_down', 'Ch −', 'rocker', ['ch_down'])],
+      volume: [SLOT('volume_up', 'Vol +', 'rocker', ['vol_up']), 'VOL', SLOT('volume_down', 'Vol −', 'rocker', ['vol_down', 'vol_dn'])],
+      channel: [SLOT('channel_up', 'Ch +', 'rocker', ['ch_up', 'ch_next']), 'CH', SLOT('channel_down', 'Ch −', 'rocker', ['ch_down', 'ch_dn', 'ch_prev'])],
       temp: [SLOT('temp_up', 'Temp +', 'rocker', ['temperature_up']), 'TEMP', SLOT('temp_down', 'Temp −', 'rocker', ['temperature_down'])]
     }[kind];
     const [up, caption, down] = defs;
@@ -779,11 +892,31 @@ function renderRemote() {
   }).join('');
 
   const extras = remote.buttons.filter((button) => !used.has(button.id));
+  const extraHtml = (button, index) => {
+    if (!button.payload) {
+      return `<button class="remote-button shape-pill ghost" data-blank-id="${button.id}" title="Tap to learn or copy into this blank button" aria-label="Blank button, tap to fill">
+        ${iconSvg('add')}<span class="label">${escapeHtml(button.label || 'Blank')}</span><span class="ghost-plus">＋ learn</span>
+      </button>`;
+    }
+    const main = remoteButtonHtml(button, 'pill');
+    if (!session.reordering || remote.readonly) return main;
+    return `<div class="extra-reorder">${main}
+      <div class="reorder-controls">
+        <button class="small" data-move-extra="${button.id}:-1" ${index === 0 ? 'disabled' : ''} aria-label="Move earlier">←</button>
+        <button class="small" data-move-extra="${button.id}:1" ${index === extras.length - 1 ? 'disabled' : ''} aria-label="Move later">→</button>
+      </div></div>`;
+  };
   const extrasHtml = `<div class="remote-extras">
-      <h3>More buttons</h3>
+      <div class="extras-heading">
+        <h3>More buttons</h3>
+        ${remote.readonly ? '' : `<button class="small" id="reorderToggle">${session.reordering ? 'Done reordering' : 'Reorder'}</button>`}
+      </div>
       <div class="extras-grid">
-        ${extras.map((button) => remoteButtonHtml(button, 'pill')).join('')}
-        ${remote.readonly ? '' : `<button class="remote-button shape-pill ghost add-new" data-add-new="1" title="Learn a brand-new button" aria-label="Learn a new button">
+        ${extras.map(extraHtml).join('')}
+        ${remote.readonly ? '' : `<button class="remote-button shape-pill ghost add-new" data-add-blank="1" title="Add a blank button" aria-label="Add a blank button">
+          ${iconSvg('add')}<span class="label">Blank button</span><span class="ghost-plus">＋ add</span>
+        </button>
+        <button class="remote-button shape-pill ghost add-new" data-add-new="1" title="Learn a brand-new button" aria-label="Learn a new button">
           ${iconSvg('add')}<span class="label">New button</span><span class="ghost-plus">＋ learn</span>
         </button>`}
       </div>
@@ -798,6 +931,38 @@ function renderRemote() {
   });
   document.querySelectorAll('[data-add-new]').forEach((element) => {
     element.addEventListener('click', () => startLearningInto(remote, null));
+  });
+  document.querySelectorAll('[data-add-blank]').forEach((element) => {
+    element.addEventListener('click', () => {
+      pushUndo();
+      remote.buttons.push({ id: uid(), label: 'Blank', icon: '◉', action: `blank_${uid()}`, payload: null });
+      renderRemote();
+    });
+  });
+  document.querySelectorAll('[data-blank-id]').forEach((element) => {
+    element.addEventListener('click', () => startLearningInto(remote, null, element.dataset.blankId));
+  });
+  $('reorderToggle')?.addEventListener('click', () => {
+    session.reordering = !session.reordering;
+    renderRemote();
+  });
+  document.querySelectorAll('[data-move-extra]').forEach((element) => {
+    element.addEventListener('click', () => {
+      const [buttonId, deltaText] = element.dataset.moveExtra.split(':');
+      const delta = Number(deltaText);
+      const extraIds = extras.map((button) => button.id);
+      const from = extraIds.indexOf(buttonId);
+      const to = from + delta;
+      if (to < 0 || to >= extraIds.length) return;
+      pushUndo();
+      const positions = remote.buttons
+        .map((button, index) => (extraIds.includes(button.id) ? index : -1))
+        .filter((index) => index >= 0);
+      const reordered = extras.slice();
+      [reordered[from], reordered[to]] = [reordered[to], reordered[from]];
+      positions.forEach((position, index) => { remote.buttons[position] = reordered[index]; });
+      renderRemote();
+    });
   });
 
   document.querySelectorAll('[data-button-id]').forEach((element) => {
@@ -846,7 +1011,6 @@ function renderRemote() {
   } else {
     switcher.classList.add('hidden');
   }
-  renderBuilder();
 }
 
 function switchInGroup(direction) {
@@ -855,21 +1019,6 @@ function switchInGroup(direction) {
   const index = group.remoteIds.indexOf(session.remoteId);
   const next = group.remoteIds[(index + direction + group.remoteIds.length) % group.remoteIds.length];
   openRemote(next, group.id);
-}
-
-function renderBuilder() {
-  const remotes = allRemotes().filter((remote) => remote.buttons.length);
-  const currentId = $('builderRemote').value;
-  $('builderRemote').innerHTML = remotes.map((remote) =>
-    `<option value="${remote.id}">${escapeHtml(remote.name)}</option>`).join('');
-  if (remotes.some((remote) => remote.id === currentId)) $('builderRemote').value = currentId;
-  renderBuilderButtons();
-}
-
-function renderBuilderButtons() {
-  const remote = findRemote($('builderRemote').value);
-  $('builderButton').innerHTML = (remote?.buttons || []).map((button) =>
-    `<option value="${button.id}">${escapeHtml(button.label)} (${escapeHtml(button.action)})</option>`).join('');
 }
 
 function renderAll() {
@@ -913,6 +1062,7 @@ function protocolMinRepeat(protocol) {
 }
 
 function sendPayload(button, isHoldRepeat = false) {
+  if (!button.payload) return;
   if (!connected) {
     log('Connect to the ESP32 before sending IR.');
     return;
@@ -975,42 +1125,19 @@ function handleCapture(capture) {
   lastCapture = capture;
   const matches = findCaptureMatches(capture);
 
-  if (pendingLearnSlot) {
-    const remote = session.draft && session.draft.id === pendingLearnSlot.remoteId
-      ? session.draft
-      : findRemote(pendingLearnSlot.remoteId);
-    if (remote && !remote.readonly) {
-      const label = pendingLearnSlot.label ||
-        matches[0]?.button.label ||
-        prompt('Name this button', 'Learned button');
-      if (label) {
-        if (session.draft && session.draft.id === remote.id) pushUndo();
-        assignButtonToRemote(remote, {
-          id: uid(), label, icon: '◉',
-          action: pendingLearnSlot.action || normalizeAction(label),
-          payload: capturePayload(capture)
-        });
-        if (!(session.draft && session.draft.id === remote.id)) {
-          const index = state.library.findIndex((item) => item.id === remote.id);
-          if (index >= 0) state.library[index] = clone(remote);
-          saveState();
-        }
-        log(`Learned "${label}" into ${remote.name}. ${session.dirty ? 'Tap Save to commit it everywhere.' : ''} Tap another dashed space to keep going.`);
-      }
+  if (learnModalState) {
+    learnModalState.capture = capture;
+    learnModalState.copiedButton = null;
+    $('learnStatus').innerHTML =
+      `Detected: <strong>${escapeHtml(capture.protocol)}</strong> · <code>${escapeHtml(capture.code)}</code> · ${capture.bits} bits` +
+      (matches.length ? `<br><span class="muted">Looks like ${escapeHtml(matches[0].remote.name)} — ${escapeHtml(matches[0].button.label)}</span>` : '') +
+      '<br><span class="muted">Tap Save to keep it, or press another physical button to replace it.</span>';
+    if (!learnModalState.slot && !$('newButtonName').value && matches.length) {
+      $('newButtonName').value = matches[0].button.label;
     }
-    pendingLearnSlot = null;
-    if (session.page !== 'remote') showPage('remote');
-    renderAll();
+    $('learnSaveButton').disabled = false;
   }
 
-  $('captureBox').innerHTML = `
-    <strong>${escapeHtml(capture.protocol)}</strong> · <code>${escapeHtml(capture.code)}</code> · ${capture.bits} bits<br>
-    <span class="muted">${capture.timings?.length || 0} raw timings · assumed ${capture.carrierKhz || 38} kHz carrier</span>
-    ${matches.length
-      ? `<p>Possible match: <strong>${escapeHtml(matches[0].remote.name)}</strong> — ${escapeHtml(matches[0].button.label)}${matches.length > 1 ? ` (+${matches.length - 1} more)` : ''}</p>`
-      : '<p>No exact library match. Tap a dashed space or “New button” on a custom remote to keep it.</p>'}
-  `;
-  $('replayCaptureButton').disabled = false;
   log(`Captured ${capture.protocol} ${capture.code} (${capture.bits} bits).`);
 }
 
@@ -1077,14 +1204,18 @@ async function connect() {
     connected = true;
     log('Connected to ESP32.');
     queueCommand({ id: uid(), type: 'ping' });
-    if (pendingLearnSlot) {
+    if (pendingLearnSlot && !learnModalState) {
       learning = true;
       queueCommand({ id: uid(), type: 'learn', enabled: true });
       const remote = findRemote(pendingLearnSlot.remoteId);
       log(pendingLearnSlot.label
         ? `Learning into the ${pendingLearnSlot.label} space${remote ? ` on ${remote.name}` : ''} — press that button on the physical remote.`
         : `Learning a new button${remote ? ` for ${remote.name}` : ''} — press a button on the physical remote.`);
-      showPage('remote');
+      if (learnModalState) {
+        $('learnStatus').textContent = 'Connected. Press “Start learning”, then press the button on the physical remote.';
+        $('learnStartButton').disabled = false;
+        $('learnConnectButton').classList.add('hidden');
+      }
     }
     setConnectionUi();
   } catch (error) {
@@ -1100,15 +1231,65 @@ function disconnect() {
 $('connectButton').addEventListener('click', connect);
 $('disconnectButton').addEventListener('click', disconnect);
 $('pingButton').addEventListener('click', () => queueCommand({ id: uid(), type: 'ping' }));
-$('learnButton').addEventListener('click', () => {
-  learning = !learning;
-  queueCommand({ id: uid(), type: 'learn', enabled: learning });
+
+/* Learn / new-button modal */
+$('learnStartButton').addEventListener('click', () => {
+  if (!connected) return;
+  learning = true;
+  queueCommand({ id: uid(), type: 'learn', enabled: true });
   setConnectionUi();
-  log(learning ? 'Learning mode on. Press a button on the physical remote.' : 'Learning mode off.');
+  $('learnStatus').innerHTML = 'Listening… point the physical remote at the receiver and press the button.';
 });
-$('replayCaptureButton').addEventListener('click', () => {
-  if (!lastCapture) return;
-  sendPayload({ label: 'captured signal', action: 'learned', payload: capturePayload(lastCapture) });
+$('learnConnectButton').addEventListener('click', connect);
+$('learnCancelButton').addEventListener('click', closeLearnModal);
+$('learnModal').addEventListener('click', (event) => {
+  if (event.target === $('learnModal')) closeLearnModal();
+});
+$('copyRemote').addEventListener('change', renderCopyButtons);
+$('copyUseButton').addEventListener('click', () => {
+  if (!learnModalState) return;
+  const source = findRemote($('copyRemote').value);
+  const button = source?.buttons.find((item) => item.id === $('copyButton').value);
+  if (!button) return;
+  learnModalState.copiedButton = clone(button);
+  learnModalState.capture = null;
+  $('learnStatus').innerHTML = `Will copy <strong>${escapeHtml(button.label)}</strong> from ${escapeHtml(source.name)}. Tap Save to keep it.`;
+  if (!learnModalState.slot && !$('newButtonName').value) $('newButtonName').value = button.label;
+  $('learnSaveButton').disabled = false;
+});
+$('learnSaveButton').addEventListener('click', () => {
+  const modal = learnModalState;
+  const remote = session.draft;
+  if (!modal || !remote || remote.id !== modal.remoteId) return;
+  const payload = modal.capture
+    ? capturePayload(modal.capture)
+    : modal.copiedButton?.payload;
+  if (!payload) return;
+  const label = modal.slot
+    ? modal.slot.label
+    : ($('newButtonName').value.trim() || modal.copiedButton?.label || 'Learned button');
+  pushUndo();
+  const button = {
+    id: uid(),
+    label,
+    icon: '◉',
+    iconName: modal.slot ? iconForAction(modal.slot.action, label) : modal.icon,
+    color: modal.slot ? '' : modal.color,
+    action: modal.slot ? modal.slot.action : normalizeAction(label),
+    payload: clone(payload)
+  };
+  if (modal.blankButtonId) {
+    const index = remote.buttons.findIndex((item) => item.id === modal.blankButtonId);
+    if (index >= 0) remote.buttons[index] = button;
+    else remote.buttons.push(button);
+  } else if (modal.slot) {
+    assignButtonToRemote(remote, button);
+  } else {
+    remote.buttons.push(button);
+  }
+  closeLearnModal();
+  renderRemote();
+  log(`Added "${label}" to ${remote.name}. Tap Save in the toolbar to commit it everywhere, or Undo to take it back.`);
 });
 
 document.querySelectorAll('[data-nav]').forEach((el) => {
@@ -1186,25 +1367,6 @@ $('createCustomButton').addEventListener('click', () => {
   saveState();
   log(`Created "${name}" in the library. Opening it standalone — it is not in any group.`);
   openRemote(remote.id, null);
-});
-
-$('builderRemote').addEventListener('change', renderBuilderButtons);
-$('addLibraryButton').addEventListener('click', () => {
-  const remote = session.draft;
-  if (!remote || remote.readonly) return;
-  const source = findRemote($('builderRemote').value);
-  const sourceButton = source?.buttons.find((button) => button.id === $('builderButton').value);
-  if (!sourceButton) return;
-  const copied = clone(sourceButton);
-  copied.id = uid();
-  if ($('builderLabel').value.trim()) {
-    copied.label = $('builderLabel').value.trim();
-    copied.action = normalizeAction(copied.label);
-  }
-  pushUndo();
-  assignButtonToRemote(remote, copied);
-  renderRemote();
-  log(`Added ${copied.label} from ${source.name}. Save to commit.`);
 });
 
 $('flipperImportInput').addEventListener('change', async (event) => {
