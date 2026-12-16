@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#0b0f0c">
   <meta name="description" content="PocketIR — ESP32 universal IR remote controlled from your phone over Bluetooth LE.">
   <title>PocketIR</title>
-  <link rel="stylesheet" href="styles.css?v=20261216g">
+  <link rel="stylesheet" href="styles.css?v=20261216h">
 </head>
 <body>
   <!-- HOME -->
@@ -108,6 +108,7 @@
         </div>
         <div class="button-row">
           <button id="createCustomButton" class="primary">+ New remote</button>
+          <button id="findRemoteButton">Find by IR signal</button>
           <label class="file-button">
             Import .ir remote(s)
             <input id="flipperImportInput" type="file" accept=".ir,text/plain" multiple>
@@ -154,6 +155,25 @@
   </div>
 
 
+
+  <!-- FIND BY IR MODAL -->
+  <div id="findModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="findModalTitle">
+    <div class="modal-card">
+      <h2 id="findModalTitle">Find by IR signal</h2>
+      <p class="muted">Point a physical remote at the receiver and press a button. PocketIR lists every library controller that has that exact signal. Press more buttons to narrow it down.</p>
+      <div id="findStatus" class="capture-box">Press “Start listening”, then press a button on the physical remote.</div>
+      <div class="button-row">
+        <button id="findStartButton" class="primary">Start listening</button>
+        <button id="findConnectButton" class="hidden">Connect ESP32</button>
+        <button id="findResetButton" class="hidden">Start over</button>
+      </div>
+      <div id="findResults" class="find-results"></div>
+      <div class="modal-actions">
+        <button id="findCloseButton">Close</button>
+      </div>
+    </div>
+  </div>
+
   <!-- LEARN / NEW BUTTON MODAL -->
   <div id="learnModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="learnModalTitle">
     <div class="modal-card">
@@ -190,8 +210,8 @@
     </div>
   </div>
 
-  <script src="flipper-import.js?v=20261216g"></script>
-  <script src="irdb-library.js?v=20261216g"></script>
-  <script src="app.js?v=20261216g"></script>
+  <script src="flipper-import.js?v=20261216h"></script>
+  <script src="irdb-library.js?v=20261216h"></script>
+  <script src="app.js?v=20261216h"></script>
 </body>
 </html>

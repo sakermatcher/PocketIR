@@ -1170,6 +1170,47 @@ function findCaptureMatches(capture) {
   return matches;
 }
 
+let findState = null;
+function openFindModal() {
+  findState = { presses: [], candidates: null };
+  $('findStatus').innerHTML = connected
+    ? 'Press “Start listening”, then press a button on the physical remote.'
+    : 'The ESP32 is not connected yet. Connect it here — you will stay in the library.';
+  $('findStartButton').disabled = !connected;
+  $('findConnectButton').classList.toggle('hidden', connected);
+  $('findResetButton').classList.add('hidden');
+  $('findResults').innerHTML = '';
+  $('findModal').classList.remove('hidden');
+}
+function closeFindModal() {
+  findState = null;
+  $('findModal').classList.add('hidden');
+}
+function renderFindResults(capture, matches) {
+  const presses = findState.presses.map((press) =>
+    `<span class="find-press">${escapeHtml(press.protocol)} <code>${escapeHtml(press.code)}</code></span>`).join(' ');
+  if (!matches.length) {
+    $('findStatus').innerHTML = `No library controller has ${presses}.<br><span class="muted">Try another button, or create a custom remote and learn it.</span>`;
+    $('findResults').innerHTML = '';
+    return;
+  }
+  $('findStatus').innerHTML = `${matches.length} controller${matches.length === 1 ? '' : 's'} match${matches.length === 1 ? 'es' : ''} ${presses}.<br><span class="muted">Press another button on the physical remote to narrow it down, or tap a controller to open it.</span>`;
+  $('findResults').innerHTML = matches.map(({ remote, button }) => `
+    <button class="find-result" data-find-open="${remote.id}">
+      <span class="mini-remote" aria-hidden="true">${iconSvg(typeIconForRemote(remote))}</span>
+      <span class="find-result-text">
+        <strong>${escapeHtml(remote.name)}</strong>
+        <span class="muted">${escapeHtml(remote.brand || 'Custom')} · ${escapeHtml(remote.category)}${remote.readonly ? ' · default' : ' · custom'} · matched “${escapeHtml(button.label)}”</span>
+      </span>
+    </button>`).join('');
+  document.querySelectorAll('[data-find-open]').forEach((element) => {
+    element.addEventListener('click', () => {
+      closeFindModal();
+      openRemote(element.dataset.findOpen, null);
+    });
+  });
+}
+
 function handleCapture(capture) {
   if (capture.repeat && lastCapture) {
     log('Ignored repeat frame.');
@@ -1177,6 +1218,16 @@ function handleCapture(capture) {
   }
   lastCapture = capture;
   const matches = findCaptureMatches(capture);
+
+  if (findState) {
+    findState.presses.push(capture);
+    const matchedIds = new Set(matches.map(({ remote }) => remote.id));
+    findState.candidates = findState.candidates === null
+      ? matches
+      : findState.candidates.filter(({ remote }) => matchedIds.has(remote.id));
+    $('findResetButton').classList.remove('hidden');
+    renderFindResults(capture, findState.candidates);
+  }
 
   if (learnModalState) {
     learnModalState.capture = capture;
@@ -1264,6 +1315,11 @@ async function connect() {
       log(pendingLearnSlot.label
         ? `Learning into the ${pendingLearnSlot.label} space${remote ? ` on ${remote.name}` : ''} — press that button on the physical remote.`
         : `Learning a new button${remote ? ` for ${remote.name}` : ''} — press a button on the physical remote.`);
+      if (findState) {
+        $('findStatus').textContent = 'Connected. Press “Start listening”, then press a button on the physical remote.';
+        $('findStartButton').disabled = false;
+        $('findConnectButton').classList.add('hidden');
+      }
       if (learnModalState) {
         $('learnStatus').textContent = 'Connected. Press “Start learning”, then press the button on the physical remote.';
         $('learnStartButton').disabled = false;
@@ -1349,6 +1405,20 @@ document.querySelectorAll('[data-nav]').forEach((el) => {
   el.addEventListener('click', () => showPage(el.dataset.nav));
 });
 $('openLibraryButton').addEventListener('click', () => showPage('library'));
+$('findRemoteButton').addEventListener('click', openFindModal);
+$('findCloseButton').addEventListener('click', closeFindModal);
+$('findModal').addEventListener('click', (event) => {
+  if (event.target === $('findModal')) closeFindModal();
+});
+$('findConnectButton').addEventListener('click', connect);
+$('findResetButton').addEventListener('click', openFindModal);
+$('findStartButton').addEventListener('click', () => {
+  if (!connected) return;
+  learning = true;
+  queueCommand({ id: uid(), type: 'learn', enabled: true });
+  setConnectionUi();
+  $('findStatus').innerHTML = 'Listening… point the physical remote at the receiver and press a button.';
+});
 $('remoteBackButton').addEventListener('click', () => {
   if (session.dirty && !confirm('You have unsaved changes. Leave without saving?')) return;
   session.dirty = false;
