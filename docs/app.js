@@ -1179,6 +1179,7 @@ function openFindModal() {
   $('findStartButton').disabled = !connected;
   $('findConnectButton').classList.toggle('hidden', connected);
   $('findResetButton').classList.add('hidden');
+  $('findUndoButton').classList.add('hidden');
   $('findResults').innerHTML = '';
   $('findModal').classList.remove('hidden');
 }
@@ -1186,8 +1187,20 @@ function closeFindModal() {
   findState = null;
   $('findModal').classList.add('hidden');
 }
+function recomputeFindCandidates() {
+  if (!findState.presses.length) {
+    findState.candidates = null;
+    return;
+  }
+  let candidates = findState.presses[0].matches;
+  for (const press of findState.presses.slice(1)) {
+    const ids = new Set(press.matches.map(({ remote }) => remote.id));
+    candidates = candidates.filter(({ remote }) => ids.has(remote.id));
+  }
+  findState.candidates = candidates;
+}
 function renderFindResults(capture, matches) {
-  const presses = findState.presses.map((press) =>
+  const presses = findState.presses.map(({ capture: press }) =>
     `<span class="find-press">${escapeHtml(press.protocol)} <code>${escapeHtml(press.code)}</code></span>`).join(' ');
   if (!matches.length) {
     $('findStatus').innerHTML = `No library controller has ${presses}.<br><span class="muted">Try another button, or create a custom remote and learn it.</span>`;
@@ -1220,12 +1233,10 @@ function handleCapture(capture) {
   const matches = findCaptureMatches(capture);
 
   if (findState) {
-    findState.presses.push(capture);
-    const matchedIds = new Set(matches.map(({ remote }) => remote.id));
-    findState.candidates = findState.candidates === null
-      ? matches
-      : findState.candidates.filter(({ remote }) => matchedIds.has(remote.id));
+    findState.presses.push({ capture, matches });
+    recomputeFindCandidates();
     $('findResetButton').classList.remove('hidden');
+    $('findUndoButton').classList.remove('hidden');
     renderFindResults(capture, findState.candidates);
   }
 
@@ -1315,16 +1326,16 @@ async function connect() {
       log(pendingLearnSlot.label
         ? `Learning into the ${pendingLearnSlot.label} space${remote ? ` on ${remote.name}` : ''} — press that button on the physical remote.`
         : `Learning a new button${remote ? ` for ${remote.name}` : ''} — press a button on the physical remote.`);
-      if (findState) {
-        $('findStatus').textContent = 'Connected. Press “Start listening”, then press a button on the physical remote.';
-        $('findStartButton').disabled = false;
-        $('findConnectButton').classList.add('hidden');
-      }
-      if (learnModalState) {
-        $('learnStatus').textContent = 'Connected. Press “Start learning”, then press the button on the physical remote.';
-        $('learnStartButton').disabled = false;
-        $('learnConnectButton').classList.add('hidden');
-      }
+    }
+    if (findState) {
+      $('findStatus').textContent = 'Connected. Press “Start listening”, then press a button on the physical remote.';
+      $('findStartButton').disabled = false;
+      $('findConnectButton').classList.add('hidden');
+    }
+    if (learnModalState) {
+      $('learnStatus').textContent = 'Connected. Press “Start learning”, then press the button on the physical remote.';
+      $('learnStartButton').disabled = false;
+      $('learnConnectButton').classList.add('hidden');
     }
     setConnectionUi();
   } catch (error) {
@@ -1412,6 +1423,20 @@ $('findModal').addEventListener('click', (event) => {
 });
 $('findConnectButton').addEventListener('click', connect);
 $('findResetButton').addEventListener('click', openFindModal);
+$('findUndoButton').addEventListener('click', () => {
+  if (!findState?.presses.length) return;
+  findState.presses.pop();
+  recomputeFindCandidates();
+  if (!findState.presses.length) {
+    $('findStatus').innerHTML = 'Listening… point the physical remote at the receiver and press a button.';
+    $('findResults').innerHTML = '';
+    $('findResetButton').classList.add('hidden');
+    $('findUndoButton').classList.add('hidden');
+    return;
+  }
+  const last = findState.presses[findState.presses.length - 1].capture;
+  renderFindResults(last, findState.candidates);
+});
 $('findStartButton').addEventListener('click', () => {
   if (!connected) return;
   learning = true;
