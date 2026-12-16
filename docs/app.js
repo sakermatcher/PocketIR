@@ -175,6 +175,35 @@ const ICON_PATHS = {
   speed: '<path d="M4 14a8 8 0 1 1 16 0"/><path d="M12 14l4-4"/>',
   rotate: '<path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 3v4h-4"/>',
   settings: '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M19.1 4.9L17 7M7 17l-2.1 2.1"/>',
+
+  exit: '<path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3"/><path d="M4 12h11"/><path d="M11 8l4 4-4 4"/>',
+  aspect: '<rect x="3" y="6" width="18" height="12" rx="2"/><path d="M7 10h4M7 14h7"/>',
+  audio: '<path d="M4 10v4h3l4 4V6l-4 4H4z"/><path d="M15 9c2 1.5 2 4.5 0 6"/><path d="M18 7c3 2.5 3 7.5 0 10"/>',
+  subtitle: '<rect x="3" y="6" width="18" height="12" rx="2"/><path d="M7 14h4M14 14h3M7 10.5h2"/>',
+  dry: '<path d="M12 3c3 4.5 6 8 6 11a6 6 0 1 1-12 0c0-3 3-6.5 6-11z"/><path d="M9 14a3 3 0 0 0 3 3"/>',
+  auto: '<circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/><path d="M8.5 3.5A9 9 0 0 1 12 3"/>',
+  turbo: '<path d="M13 2L4 14h6l-1 8 9-12h-6z"/>',
+  movie: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 5v14M17 5v14M3 10h4M3 14h4M17 10h4M17 14h4"/>',
+  music: '<path d="M9 18V6l10-2v11"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="15" r="2.5"/>',
+  night: '<path d="M20 14A8 8 0 1 1 10 4a6.5 6.5 0 0 0 10 10z"/><path d="M17 4l.6 1.8L19.5 6.5l-1.9.7L17 9l-.6-1.8L14.5 6.5l1.9-.7z"/>',
+  bass_up: '<path d="M4 9v6M8 6v12M12 4v16M16 7v10M20 10v4"/><path d="M12 1v0"/>',
+  bass_down: '<path d="M4 10v4M8 8v8M12 6v12M16 9v6M20 11v2"/>',
+  breeze: '<path d="M3 8h9a3 3 0 1 0-3-3"/><path d="M2 12h13a3 3 0 1 1-3 3"/><path d="M4 16h6"/>',
+  light: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M19 5l-1.5 1.5M6.5 17.5L5 19"/>',
+  keystone: '<path d="M7 5h10l3 14H4z"/><path d="M9 10h6"/>',
+  zoom: '<circle cx="11" cy="11" r="6"/><path d="M15.5 15.5L21 21"/><path d="M11 8v6M8 11h6"/>',
+  focus: '<circle cx="12" cy="12" r="3"/><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3"/>',
+  type_tv: '<rect x="3" y="6" width="18" height="12" rx="2"/><path d="M9 21h6"/>',
+  type_ac: '<rect x="3" y="6" width="18" height="8" rx="2"/><path d="M6 17c1 1.5 3 1.5 4 0M11 17c1 1.5 3 1.5 4 0M16 17c1 1.5 3 1.5 4 0"/>',
+  type_led: '<path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 1 3.5 10.9c-.7.5-1 1.2-1 2.1h-5c0-.9-.3-1.6-1-2.1A6 6 0 0 1 12 3z"/>',
+  type_speaker: '<rect x="7" y="3" width="10" height="18" rx="2"/><circle cx="12" cy="15" r="3"/><circle cx="12" cy="7.5" r="1.4"/>',
+  type_fan: '<circle cx="12" cy="12" r="2"/><path d="M12 10c0-4 1-7 5-7 0 4-2 7-5 7z"/><path d="M14 12c4 0 7 1 7 5-4 0-7-2-7-5z"/><path d="M12 14c0 4-1 7-5 7 0-4 2-7 5-7z"/><path d="M10 12c-4 0-7-1-7-5 4 0 7 2 7 5z"/>',
+  type_projector: '<rect x="3" y="8" width="18" height="9" rx="2"/><circle cx="12" cy="12.5" r="2.6"/><path d="M8 20h8"/>',
+  type_streaming: '<rect x="3" y="6" width="18" height="12" rx="3"/><path d="M10 9.5l5 2.5-5 2.5z"/>',
+  type_disc: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.5"/>',
+  type_cable: '<rect x="3" y="8" width="18" height="9" rx="2"/><path d="M7 12h.01M11 12h6"/>',
+  type_receiver: '<rect x="3" y="8" width="18" height="9" rx="2"/><circle cx="8" cy="12.5" r="2.2"/><path d="M13 11h5M13 14.5h5"/>',
+  type_custom: '<path d="M5 4h4v4H5zM15 4h4v4h-4zM5 15h4v4H5zM15 15h4v4h-4z"/>',
   generic: '<circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="1.6"/>',
   add: '<path d="M12 5v14M5 12h14"/>'
 };
@@ -184,7 +213,21 @@ function iconSvg(name) {
   return `<svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths}</svg>`;
 }
 
+const ACTION_ICONS = {
+  exit: 'exit', aspect: 'aspect', audio: 'audio', subtitle: 'subtitle', subtitles: 'subtitle', cc: 'subtitle',
+  dry: 'dry', dh: 'dry', auto: 'auto', turbo: 'turbo', powerful: 'turbo',
+  movie: 'movie', music: 'music', night: 'night', bass_up: 'bass_up', bass_down: 'bass_down', bass_dn: 'bass_down',
+  breeze: 'breeze', natural: 'breeze', light: 'light', led: 'light',
+  keystone: 'keystone', zoom: 'zoom', zoom_up: 'zoom', focus: 'focus',
+  cool: 'cool', heat: 'heat', bluetooth: 'bluetooth', bt: 'bluetooth',
+  info: 'info', guide: 'guide', epg: 'guide', freeze: 'freeze', blank: 'blank', av_mute: 'blank',
+  back: 'back', return: 'back', home: 'home', menu: 'menu', settings: 'settings', setup: 'settings', eq: 'settings',
+  sleep: 'sleep', timer: 'timer', swing: 'swing', oscillate: 'swing', osc: 'swing', oscillation: 'swing',
+  mode: 'mode', fan: 'fan', fan_speed: 'fan', speed: 'speed', eco: 'eco', energy_saver: 'eco'
+};
 function iconForAction(action, label = '') {
+  const exact = ACTION_ICONS[String(action || '').toLowerCase()];
+  if (exact) return exact;
   const a = `${action || ''} ${label || ''}`.toLowerCase();
   if (/power|standby/.test(a)) return 'power';
   if (/mute/.test(a)) return 'mute';
@@ -444,8 +487,8 @@ function defaultState() {
   return {
     version: 2,
     groups: [
-      { id: homeId, name: 'Home', remoteIds: ['lg-tv-generic'] },
-      { id: friendId, name: "Friend's Home", remoteIds: ['led-strip-24key'] }
+      { id: homeId, name: 'Home', remoteIds: [] },
+      { id: friendId, name: "Friend's Home", remoteIds: [] }
     ],
     library: []
   };
@@ -604,13 +647,25 @@ function renderLibraryFilters() {
   keep('filterBrand', brands, 'All brands');
 }
 
+function typeIconForRemote(remote) {
+  const category = String(remote.category || '').toLowerCase();
+  if (/tv/.test(category)) return 'type_tv';
+  if (/ac|air/.test(category)) return 'type_ac';
+  if (/led|light/.test(category)) return 'type_led';
+  if (/soundbar|speaker/.test(category)) return 'type_speaker';
+  if (/receiver/.test(category)) return 'type_receiver';
+  if (/fan/.test(category)) return 'type_fan';
+  if (/projector/.test(category)) return 'type_projector';
+  if (/streaming/.test(category)) return 'type_streaming';
+  if (/blu|dvd|disc|cd/.test(category)) return 'type_disc';
+  if (/cable/.test(category)) return 'type_cable';
+  return 'type_custom';
+}
 function libraryCardHtml(remote) {
   const template = REMOTE_TEMPLATES[templateForDevice(remote)];
   return `<article class="library-card ${remote.readonly ? 'is-default' : 'is-custom'}">
     <button class="library-card-main" data-open-remote="${remote.id}" aria-label="Open ${escapeHtml(remote.name)}">
-      <span class="mini-remote" aria-hidden="true">
-        <span class="mini-dot"></span><span class="mini-bar"></span><span class="mini-bar short"></span><span class="mini-pad"></span>
-      </span>
+      <span class="mini-remote type-${templateForDevice(remote)}" aria-hidden="true">${iconSvg(typeIconForRemote(remote))}</span>
       <strong>${escapeHtml(remote.name)}</strong>
       <span class="muted">${escapeHtml(remote.brand || 'Custom')} · ${escapeHtml(template.label)} · ${remote.buttons.length} button${remote.buttons.length === 1 ? '' : 's'}</span>
       <span class="origin-tag">${remote.readonly ? 'Default · read-only' : 'Custom · editable'}</span>
@@ -913,9 +968,7 @@ function renderRemote() {
       </div>
       <div class="extras-grid">
         ${extras.map(extraHtml).join('')}
-        ${remote.readonly ? '' : `<button class="remote-button shape-pill ghost add-new" data-add-blank="1" title="Add a blank button" aria-label="Add a blank button">
-          ${iconSvg('add')}<span class="label">Blank button</span><span class="ghost-plus">＋ add</span>
-        </button>
+        ${remote.readonly ? '' : `
         <button class="remote-button shape-pill ghost add-new" data-add-new="1" title="Learn a brand-new button" aria-label="Learn a new button">
           ${iconSvg('add')}<span class="label">New button</span><span class="ghost-plus">＋ learn</span>
         </button>`}
