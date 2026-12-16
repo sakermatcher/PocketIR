@@ -235,8 +235,239 @@ function renderDevices() {
   });
 }
 
+
+/* ---- Real-controller layouts -------------------------------------------
+   Each device kind gets a physical-remote layout made of preset slots.
+   A slot with no learned/library button renders as a ghost outline:
+   tap it and PocketIR learns straight into that space. Buttons that do
+   not fit any slot live in the "More" grid, and a "+" tile adds a new
+   custom button by learning. */
+const ICON_PATHS = {
+  power: '<path d="M12 3v8"/><path d="M6.3 6.5a8 8 0 1 0 11.4 0"/>',
+  input: '<path d="M4 12h13"/><path d="M13 6l6 6-6 6"/><path d="M4 5v14"/>',
+  menu: '<path d="M4 7h16M4 12h16M4 17h16"/>',
+  home: '<path d="M4 11l8-7 8 7"/><path d="M6 10v10h12V10"/>',
+  back: '<path d="M9 6L4 11l5 5"/><path d="M4 11h10a6 6 0 0 1 0 12h-3"/>',
+  mute: '<path d="M4 10v4h4l5 4V6l-5 4H4z"/><path d="M16 9l6 6M22 9l-6 6"/>',
+  volume: '<path d="M4 10v4h4l5 4V6l-5 4H4z"/><path d="M16 9a4 4 0 0 1 0 6"/><path d="M18.5 6.5a8 8 0 0 1 0 11"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>',
+  minus: '<path d="M5 12h14"/>',
+  chevron_up: '<path d="M6 15l6-6 6 6"/>',
+  chevron_down: '<path d="M6 9l6 6 6-6"/>',
+  chevron_left: '<path d="M15 6l-6 6 6 6"/>',
+  chevron_right: '<path d="M9 6l6 6-6 6"/>',
+  ok: '<circle cx="12" cy="12" r="3.2"/>',
+  play: '<path d="M7 5l12 7-12 7z"/>',
+  pause: '<path d="M7 5v14M17 5v14"/>',
+  play_pause: '<path d="M5 5l9 7-9 7z"/><path d="M17 5v14M21 5v14"/>',
+  next: '<path d="M6 5l9 7-9 7z"/><path d="M18 5v14"/>',
+  previous: '<path d="M18 5l-9 7 9 7z"/><path d="M6 5v14"/>',
+  stop: '<rect x="6" y="6" width="12" height="12" rx="2"/>',
+  brightness: '<circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.5 4.5l2 2M17.5 17.5l2 2M19.5 4.5l-2 2M6.5 17.5l-2 2"/>',
+  mode: '<path d="M4 8a8 8 0 0 1 14-3l2 2"/><path d="M20 3v4h-4"/><path d="M20 16a8 8 0 0 1-14 3l-2-2"/><path d="M4 21v-4h4"/>',
+  fan: '<circle cx="12" cy="12" r="2"/><path d="M12 10c0-4 1-7 5-7 0 4-2 7-5 7z"/><path d="M14 12c4 0 7 1 7 5-4 0-7-2-7-5z"/><path d="M12 14c0 4-1 7-5 7 0-4 2-7 5-7z"/><path d="M10 12c-4 0-7-1-7-5 4 0 7 2 7 5z"/>',
+  swing: '<path d="M4 6h16"/><path d="M6 6c0 6 2 9 6 12"/><path d="M12 6c0 6 0 9 0 12"/><path d="M18 6c0 6-2 9-6 12"/>',
+  timer: '<circle cx="12" cy="13" r="7"/><path d="M12 10v3l2 2"/><path d="M9 3h6"/>',
+  temp: '<path d="M10 4a2 2 0 0 1 4 0v9.3a4.5 4.5 0 1 1-4 0z"/><circle cx="12" cy="17.5" r="1.6"/>',
+  sleep: '<path d="M20 14A8 8 0 1 1 10 4a6.5 6.5 0 0 0 10 10z"/>',
+  eco: '<path d="M5 19C5 10 12 4 20 4c0 9-5 15-13 15"/><path d="M5 19c3-6 7-10 12-12"/>',
+  color: '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2.5"/>',
+  effect: '<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/>',
+  speed: '<path d="M4 14a8 8 0 1 1 16 0"/><path d="M12 14l4-4"/>',
+  rotate: '<path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 3v4h-4"/>',
+  settings: '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M19.1 4.9L17 7M7 17l-2.1 2.1"/>',
+  generic: '<circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="1.6"/>',
+  add: '<path d="M12 5v14M5 12h14"/>'
+};
+
+function iconSvg(name) {
+  const paths = ICON_PATHS[name] || ICON_PATHS.generic;
+  return `<svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths}</svg>`;
+}
+
+function iconForAction(action, label = '') {
+  const a = `${action || ''} ${label || ''}`.toLowerCase();
+  if (/power|standby/.test(a)) return 'power';
+  if (/mute/.test(a)) return 'mute';
+  if (/volume|vol/.test(a)) return 'volume';
+  if (/brightness|bright|dim/.test(a)) return 'brightness';
+  if (/input|source/.test(a)) return 'input';
+  if (/menu|settings|setup/.test(a)) return 'menu';
+  if (/home/.test(a)) return 'home';
+  if (/back|return|exit/.test(a)) return 'back';
+  if (/play_pause|play\/pause/.test(a)) return 'play_pause';
+  if (/play/.test(a)) return 'play';
+  if (/pause/.test(a)) return 'pause';
+  if (/next|forward|ff/.test(a)) return 'next';
+  if (/prev|rewind|rw/.test(a)) return 'previous';
+  if (/stop/.test(a)) return 'stop';
+  if (/channel|ch_|ch /.test(a)) return /down|-|minus/.test(a) ? 'chevron_down' : 'chevron_up';
+  if (/temp/.test(a)) return 'temp';
+  if (/mode/.test(a)) return 'mode';
+  if (/fan/.test(a)) return 'fan';
+  if (/swing|oscillat|direction/.test(a)) return 'swing';
+  if (/timer|clock/.test(a)) return 'timer';
+  if (/sleep/.test(a)) return 'sleep';
+  if (/eco|energy/.test(a)) return 'eco';
+  if (/speed/.test(a)) return 'speed';
+  if (/rotate|turn/.test(a)) return 'rotate';
+  if (/color|colour|red|green|blue|white|yellow|purple|pink|orange|cyan/.test(a)) return 'color';
+  if (/flash|strobe|fade|smooth|effect|scene/.test(a)) return 'effect';
+  if (/\bup\b|_up|\+/.test(a)) return 'chevron_up';
+  if (/\bdown\b|_down|−|-/.test(a)) return 'chevron_down';
+  if (/left/.test(a)) return 'chevron_left';
+  if (/right/.test(a)) return 'chevron_right';
+  if (/ok|enter|select|confirm/.test(a)) return 'ok';
+  return 'generic';
+}
+
+const SLOT = (action, label, shape = 'pill', aliases = []) => ({ action, label, shape, aliases });
+const REMOTE_TEMPLATES = {
+  tv: {
+    label: 'TV',
+    rows: [
+      [SLOT('power', 'Power', 'round'), SLOT('input', 'Input', 'pill', ['source']), SLOT('menu', 'Menu')],
+      [SLOT('home', 'Home'), SLOT('back', 'Back'), SLOT('mute', 'Mute')],
+      'dpad',
+      ['rocker:volume', 'rocker:channel'],
+      [SLOT('play_pause', 'Play/Pause', 'pill', ['play', 'pause']), SLOT('previous', 'Prev'), SLOT('next', 'Next')]
+    ]
+  },
+  ac: {
+    label: 'AC',
+    rows: [
+      [SLOT('power', 'Power', 'round'), SLOT('mode', 'Mode'), SLOT('fan', 'Fan', 'pill', ['fan_speed'])],
+      ['rocker:temp'],
+      [SLOT('swing', 'Swing', 'pill', ['oscillate', 'direction']), SLOT('timer', 'Timer'), SLOT('sleep', 'Sleep')],
+      [SLOT('eco', 'Eco'), SLOT('brightness', 'Display', 'pill', ['display', 'light']), SLOT('settings', 'Settings', 'pill', ['setup'])]
+    ]
+  },
+  led: {
+    label: 'LED',
+    rows: [
+      [SLOT('power_on', 'On', 'round', ['on']), SLOT('power_off', 'Off', 'round', ['off']), SLOT('brightness_up', 'Bright +', 'pill', ['bright_up']), SLOT('brightness_down', 'Bright −', 'pill', ['bright_down'])],
+      'colors',
+      [SLOT('effect_flash', 'Flash', 'pill', ['flash']), SLOT('effect_strobe', 'Strobe', 'pill', ['strobe']), SLOT('effect_fade', 'Fade', 'pill', ['fade']), SLOT('effect_smooth', 'Smooth', 'pill', ['smooth'])]
+    ]
+  },
+  speaker: {
+    label: 'Speaker',
+    rows: [
+      [SLOT('power', 'Power', 'round'), SLOT('input', 'Input', 'pill', ['source', 'mode']), SLOT('mute', 'Mute')],
+      ['rocker:volume'],
+      [SLOT('previous', 'Prev'), SLOT('play_pause', 'Play/Pause', 'round-lg', ['play', 'pause']), SLOT('next', 'Next')],
+      [SLOT('settings', 'EQ', 'pill', ['eq', 'bass', 'treble']), SLOT('sleep', 'Sleep'), SLOT('timer', 'Timer')]
+    ]
+  },
+  fan: {
+    label: 'Fan',
+    rows: [
+      [SLOT('power', 'Power', 'round'), SLOT('speed', 'Speed', 'pill', ['fan_speed']), SLOT('mode', 'Mode')],
+      [SLOT('swing', 'Oscillate', 'pill', ['oscillate', 'rotate']), SLOT('timer', 'Timer'), SLOT('sleep', 'Sleep')]
+    ]
+  },
+  projector: {
+    label: 'Projector',
+    rows: [
+      [SLOT('power', 'Power', 'round'), SLOT('input', 'Source', 'pill', ['source']), SLOT('menu', 'Menu')],
+      'dpad',
+      [SLOT('back', 'Back'), SLOT('mute', 'Mute'), SLOT('settings', 'Settings', 'pill', ['setup', 'focus', 'zoom'])]
+    ]
+  },
+  custom: {
+    label: 'Custom',
+    rows: [
+      [SLOT('power', 'Power', 'round'), SLOT('menu', 'Menu'), SLOT('back', 'Back')],
+      'dpad',
+      ['rocker:volume']
+    ]
+  }
+};
+
+const COLOR_SWATCHES = [
+  ['color_red', 'Red', '#ff4d4d'], ['color_green', 'Green', '#3ddc68'],
+  ['color_blue', 'Blue', '#4d8dff'], ['color_white', 'White', '#f5f7f5'],
+  ['color_yellow', 'Yellow', '#ffd84d'], ['color_orange', 'Orange', '#ff9a3d'],
+  ['color_purple', 'Purple', '#b45dff'], ['color_pink', 'Pink', '#ff6fb5'],
+  ['color_cyan', 'Cyan', '#3dd6dc'], ['color_warm', 'Warm', '#ffc98a'],
+  ['color_cool', 'Cool', '#cfe8ff'], ['color_rgb', 'RGB', 'linear-gradient(135deg,#ff4d4d,#ffd84d,#3ddc68,#4d8dff)']
+];
+
+function templateForDevice(device) {
+  const key = String(device.template || '').toLowerCase();
+  if (REMOTE_TEMPLATES[key]) return key;
+  const category = String(device.category || '').toLowerCase();
+  if (/tv|television/.test(category)) return 'tv';
+  if (/ac|air|condition/.test(category)) return 'ac';
+  if (/led|light|strip/.test(category)) return 'led';
+  if (/speaker|soundbar|audio|receiver|stereo/.test(category)) return 'speaker';
+  if (/fan/.test(category)) return 'fan';
+  if (/projector/.test(category)) return 'projector';
+  return 'custom';
+}
+
+function normalizeAction(value) {
+  return String(value || '').toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '');
+}
+
+function buttonMatchesSlot(button, slot) {
+  const action = normalizeAction(button.action);
+  const label = normalizeAction(button.label);
+  const names = [slot.action, ...(slot.aliases || [])].map(normalizeAction);
+  return names.includes(action) || names.includes(label);
+}
+
+let pendingLearnSlot = null;
+
+function startLearningInto(device, slot) {
+  pendingLearnSlot = slot
+    ? { deviceId: device.id, action: slot.action, label: slot.label }
+    : { deviceId: device.id, action: null, label: null };
+  if (!connected) {
+    log(`Connect the ESP32, then press the physical "${slot ? slot.label : 'new'}" button to learn it into ${device.name}.`);
+    $('connectButton').focus();
+    return;
+  }
+  if (!learning) {
+    learning = true;
+    queueCommand({ id: uid(), type: 'learn', enabled: true });
+    setConnectionUi();
+  }
+  log(slot
+    ? `Learning into the ${slot.label} space on ${device.name} — press that button on the physical remote.`
+    : `Learning a new button for ${device.name} — press a button on the physical remote.`);
+  document.querySelector('.remote-card')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function assignButtonToDevice(device, button) {
+  const slotAction = normalizeAction(button.action);
+  const existing = device.buttons.findIndex((item) =>
+    normalizeAction(item.action) === slotAction ||
+    normalizeAction(item.label) === normalizeAction(button.label));
+  if (existing >= 0) device.buttons[existing] = button;
+  else device.buttons.push(button);
+}
+
 function isRepeatable(button) {
   return /volume|channel|brightness|up|down|left|right/.test(button.action || '');
+}
+
+function remoteButtonHtml(button, shape = 'pill', swatch = null) {
+  const isPower = /power/.test(button.action || '');
+  const style = swatch ? ` style="--swatch:${swatch}"` : '';
+  return `<button class="remote-button shape-${shape} ${isPower ? 'power' : ''} ${swatch ? 'swatch' : ''}" data-button-id="${button.id}"${style} title="Long-press to delete this button" aria-label="${escapeHtml(button.label)}">
+    ${swatch ? '<span class="swatch-dot"></span>' : iconSvg(iconForAction(button.action, button.label))}
+    <span class="label">${escapeHtml(button.label)}</span>
+  </button>`;
+}
+
+function ghostSlotHtml(slot, shape = 'pill', swatch = null) {
+  const style = swatch ? ` style="--swatch:${swatch}"` : '';
+  return `<button class="remote-button shape-${shape} ghost ${swatch ? 'swatch' : ''}" data-slot-action="${slot.action}" data-slot-label="${escapeHtml(slot.label)}"${style} title="Tap to learn this button from a physical remote" aria-label="Learn ${escapeHtml(slot.label)}">
+    ${swatch ? '<span class="swatch-dot"></span>' : iconSvg(iconForAction(slot.action, slot.label))}
+    <span class="label">${escapeHtml(slot.label)}</span>
+    <span class="ghost-plus">＋ learn</span>
+  </button>`;
 }
 
 function renderRemote() {
@@ -249,16 +480,79 @@ function renderRemote() {
     return;
   }
 
+  const templateKey = templateForDevice(device);
+  const template = REMOTE_TEMPLATES[templateKey];
   $('remoteTitle').textContent = device.name;
-  $('remoteMeta').textContent = `${device.category} · ${selectedGroup()?.name || ''} · ${device.buttons.length} buttons`;
-  $('remoteGrid').innerHTML = device.buttons.length ? device.buttons.map((button) => `
-    <button class="remote-button ${button.action?.includes('power') ? 'power' : ''} ${button.wide ? 'wide' : ''}" data-button-id="${button.id}" title="Long-press to delete this button">
-      <span class="icon">${escapeHtml(button.icon || '•')}</span>
-      <span class="label">${escapeHtml(button.label)}</span>
-    </button>`).join('') : '<div class="empty">No buttons yet. Add library buttons or save a learned capture.</div>';
+  $('remoteMeta').textContent = `${template.label} layout · ${selectedGroup()?.name || ''} · ${device.buttons.length} buttons · tap a dashed space to learn into it`;
+
+  const used = new Set();
+  const takeButton = (slot) => {
+    const button = device.buttons.find((item) => !used.has(item.id) && buttonMatchesSlot(item, slot));
+    if (button) used.add(button.id);
+    return button;
+  };
+  const slotHtml = (slot, shape = slot.shape) => {
+    const button = takeButton(slot);
+    return button ? remoteButtonHtml(button, shape) : ghostSlotHtml(slot, shape);
+  };
+  const rockerHtml = (kind) => {
+    const defs = {
+      volume: [SLOT('volume_up', 'Vol +', 'rocker', ['vol_up']), 'VOL', SLOT('volume_down', 'Vol −', 'rocker', ['vol_down'])],
+      channel: [SLOT('channel_up', 'Ch +', 'rocker', ['ch_up']), 'CH', SLOT('channel_down', 'Ch −', 'rocker', ['ch_down'])],
+      temp: [SLOT('temp_up', 'Temp +', 'rocker', ['temperature_up']), 'TEMP', SLOT('temp_down', 'Temp −', 'rocker', ['temperature_down'])]
+    }[kind];
+    const [up, caption, down] = defs;
+    return `<div class="rocker" role="group" aria-label="${caption} rocker">
+      ${slotHtml(up, 'rocker-top')}
+      <span class="rocker-caption">${caption}</span>
+      ${slotHtml(down, 'rocker-bottom')}
+    </div>`;
+  };
+  const dpadHtml = () => `<div class="dpad" role="group" aria-label="Direction pad">
+      <span class="dpad-spacer"></span>${slotHtml(SLOT('up', 'Up', 'dpad-key'))}<span class="dpad-spacer"></span>
+      ${slotHtml(SLOT('left', 'Left', 'dpad-key'))}${slotHtml(SLOT('ok', 'OK', 'dpad-ok', ['enter', 'select']))}${slotHtml(SLOT('right', 'Right', 'dpad-key'))}
+      <span class="dpad-spacer"></span>${slotHtml(SLOT('down', 'Down', 'dpad-key'))}<span class="dpad-spacer"></span>
+    </div>`;
+  const colorsHtml = () => `<div class="color-grid" role="group" aria-label="Colors">${COLOR_SWATCHES.map(([action, label, swatch]) => {
+      const slot = SLOT(action, label, 'swatch');
+      const button = takeButton(slot);
+      return button ? remoteButtonHtml(button, 'swatch', swatch) : ghostSlotHtml(slot, 'swatch', swatch);
+    }).join('')}</div>`;
+
+  const rowsHtml = template.rows.map((row) => {
+    if (row === 'dpad') return `<div class="remote-row center">${dpadHtml()}</div>`;
+    if (row === 'colors') return `<div class="remote-row">${colorsHtml()}</div>`;
+    if (Array.isArray(row) && row.every((item) => typeof item === 'string' && item.startsWith('rocker:'))) {
+      return `<div class="remote-row rockers">${row.map((item) => rockerHtml(item.slice(7))).join('')}</div>`;
+    }
+    return `<div class="remote-row cols-${row.length}">${row.map((slot) => slotHtml(slot)).join('')}</div>`;
+  }).join('');
+
+  const extras = device.buttons.filter((button) => !used.has(button.id));
+  const extrasHtml = `<div class="remote-extras">
+      <h3>More buttons</h3>
+      <div class="extras-grid">
+        ${extras.map((button) => remoteButtonHtml(button, 'pill')).join('')}
+        <button class="remote-button shape-pill ghost add-new" data-add-new="1" title="Learn a brand-new button" aria-label="Learn a new button">
+          ${iconSvg('add')}<span class="label">New button</span><span class="ghost-plus">＋ learn</span>
+        </button>
+      </div>
+    </div>`;
+
+  $('remoteGrid').innerHTML = `<div class="remote-body template-${templateKey}">${rowsHtml}${extrasHtml}</div>`;
+
+  document.querySelectorAll('[data-slot-action]').forEach((element) => {
+    element.addEventListener('click', () => {
+      startLearningInto(device, { action: element.dataset.slotAction, label: element.dataset.slotLabel });
+    });
+  });
+  document.querySelectorAll('[data-add-new]').forEach((element) => {
+    element.addEventListener('click', () => startLearningInto(device, null));
+  });
 
   document.querySelectorAll('[data-button-id]').forEach((element) => {
     const button = device.buttons.find((item) => item.id === element.dataset.buttonId);
+    if (!button) return;
     let longPressTimer = null;
     let longPressed = false;
 
@@ -266,7 +560,7 @@ function renderRemote() {
       longPressed = false;
       longPressTimer = setTimeout(() => {
         longPressed = true;
-        if (confirm(`Delete button "${button.label}"?`)) {
+        if (confirm(`Delete button "${button.label}"? The space stays and can be re-learned.`)) {
           device.buttons = device.buttons.filter((item) => item.id !== button.id);
           saveState();
           renderAll();
@@ -449,6 +743,30 @@ function handleCapture(capture) {
   }
   lastCapture = capture;
   const matches = findCaptureMatches(capture);
+  if (pendingLearnSlot) {
+    const device = state.devices.find((item) => item.id === pendingLearnSlot.deviceId);
+    if (device) {
+      const label = pendingLearnSlot.label ||
+        $('captureName').value.trim() ||
+        matches[0]?.button.label ||
+        prompt('Name this button', 'Learned button');
+      if (label) {
+        assignButtonToDevice(device, {
+          id: uid(),
+          label,
+          icon: '◉',
+          action: pendingLearnSlot.action || normalizeAction(label),
+          payload: capturePayload(capture)
+        });
+        state.selectedGroupId = device.groupId;
+        state.selectedDeviceId = device.id;
+        saveState();
+        log(`Learned "${label}" into ${device.name}. Tap another dashed space to keep going.`);
+      }
+    }
+    pendingLearnSlot = null;
+    renderAll();
+  }
   $('captureBox').innerHTML = `
     <strong>${escapeHtml(capture.protocol)}</strong> · <code>${escapeHtml(capture.code)}</code> · ${capture.bits} bits<br>
     <span class="muted">${capture.timings?.length || 0} raw timings · assumed ${capture.carrierKhz || 38} kHz carrier</span>
@@ -574,12 +892,14 @@ $('builderRemote').addEventListener('change', renderBuilderButtons);
 $('createCustomButton').addEventListener('click', () => {
   const name = prompt('Custom remote name', 'My Custom Remote');
   if (!name) return;
+  const kindAnswer = (prompt('Layout kind: tv, ac, led, speaker, fan, projector, or custom', 'custom') || 'custom').trim().toLowerCase();
+  const template = REMOTE_TEMPLATES[kindAnswer] ? kindAnswer : 'custom';
   const device = {
     id: uid(),
     name,
     groupId: state.selectedGroupId,
-    category: 'Custom',
-    template: 'custom',
+    category: REMOTE_TEMPLATES[template].label,
+    template,
     source: 'custom',
     buttons: []
   };
@@ -601,7 +921,7 @@ $('addLibraryButton').addEventListener('click', () => {
   const copied = clone(sourceButton);
   copied.id = uid();
   if ($('builderLabel').value.trim()) copied.label = $('builderLabel').value.trim();
-  device.buttons.push(copied);
+  assignButtonToDevice(device, copied);
   saveState();
   renderAll();
   log(`Added ${copied.label} from ${remote.name} to ${device.name}.`);
@@ -659,11 +979,11 @@ $('saveCaptureButton').addEventListener('click', () => {
   }
   if (!device) return;
 
-  device.buttons.push({
+  assignButtonToDevice(device, {
     id: uid(),
     label,
     icon: '◉',
-    action: label.toLowerCase().replace(/[^a-z0-9]+/g, '_'),
+    action: normalizeAction(label),
     payload: capturePayload(lastCapture)
   });
   state.selectedGroupId = device.groupId;
@@ -691,7 +1011,7 @@ $('flipperImportInput').addEventListener('change', async (event) => {
         name,
         groupId: state.selectedGroupId,
         category: window.PocketIrFlipper.categoryForFilename(file.name),
-        template: 'imported',
+        template: templateForDevice({ category: window.PocketIrFlipper.categoryForFilename(file.name), template: '' }),
         source: 'flipper-ir',
         buttons: parsed.buttons.map((button) => ({ ...button, id: uid(), wide: false }))
       };
