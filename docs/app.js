@@ -672,7 +672,10 @@ function libraryCardHtml(remote) {
     </button>
     <div class="library-card-actions">
       <button class="small" data-duplicate-remote="${remote.id}">Duplicate</button>
-      <button class="small" data-add-to-group="${remote.id}">+ Group</button>
+      <select class="small card-group-select" data-add-to-group="${remote.id}" aria-label="Add ${escapeHtml(remote.name)} to group">
+        <option value="">+ Group…</option>
+        ${state.groups.map((item) => `<option value="${item.id}" ${item.remoteIds.includes(remote.id) ? 'disabled' : ''}>${escapeHtml(item.name)}${item.remoteIds.includes(remote.id) ? ' (already in)' : ''}</option>`).join('')}
+      </select>
       ${remote.readonly ? '' : `<button class="small danger" data-delete-remote="${remote.id}">Delete</button>`}
     </div>
   </article>`;
@@ -721,7 +724,15 @@ function renderLibrary() {
     });
   });
   document.querySelectorAll('[data-add-to-group]').forEach((el) => {
-    el.addEventListener('click', () => addRemoteToGroupPrompt(el.dataset.addToGroup));
+    el.addEventListener('change', () => {
+      const group = findGroup(el.value);
+      const remote = findRemote(el.dataset.addToGroup);
+      if (!group || !remote) return;
+      if (!group.remoteIds.includes(remote.id)) group.remoteIds.push(remote.id);
+      saveState();
+      log(`Added "${remote.name}" to ${group.name}.`);
+      renderAll();
+    });
   });
   document.querySelectorAll('[data-delete-remote]').forEach((el) => {
     el.addEventListener('click', () => {
@@ -753,23 +764,6 @@ function duplicateRemote(source) {
   return copy;
 }
 
-function addRemoteToGroupPrompt(remoteId) {
-  const remote = findRemote(remoteId);
-  if (!remote) return;
-  if (!state.groups.length) {
-    alert('Create a group on the main page first.');
-    return;
-  }
-  const answer = prompt(
-    `Add "${remote.name}" to which group?\n${state.groups.map((g, i) => `${i + 1}. ${g.name}`).join('\n')}`,
-    '1');
-  const group = state.groups[Number.parseInt(answer, 10) - 1];
-  if (!group) return;
-  if (!group.remoteIds.includes(remote.id)) group.remoteIds.push(remote.id);
-  saveState();
-  log(`Added "${remote.name}" to ${group.name}.`);
-  renderAll();
-}
 
 /* ---- Remote page ---- */
 function openRemote(remoteId, groupId) {
