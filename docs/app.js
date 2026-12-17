@@ -415,6 +415,7 @@ function openLearnModal(remote, slot, blankButtonId = null) {
   syncListeningButtons();
   $('learnConnectButton').classList.toggle('hidden', connected);
   $('learnSaveButton').disabled = true;
+  $('learnReplayButton').classList.add('hidden');
   renderIconPicker();
   renderColorPicker();
   renderCopyPicker();
@@ -1199,7 +1200,11 @@ function sendPayload(button, isHoldRepeat = false) {
           isHoldRepeat ? 0 : (payload.repeat || 0))
       };
   queueCommand(message);
-  if (!isHoldRepeat) log(`Sent ${button.label}.`);
+  if (!isHoldRepeat) {
+    log(payload.kind === 'raw'
+      ? `Sent ${button.label} (raw, ${payload.timings?.length || 0} timings @ ${payload.carrierKhz || 38} kHz, repeat ${message.repeat}).`
+      : `Sent ${button.label} (${payload.protocol} ${payload.code}, ${payload.bits} bits, repeat ${message.repeat}).`);
+  }
 }
 
 const SUPPORTED_CAPTURE_PROTOCOLS = ['NEC', 'SONY', 'RC5', 'RC6', 'SAMSUNG', 'LG', 'JVC', 'DENON', 'COOLIX'];
@@ -1207,7 +1212,13 @@ const SUPPORTED_CAPTURE_PROTOCOLS = ['NEC', 'SONY', 'RC5', 'RC6', 'SAMSUNG', 'LG
 function capturePayload(capture) {
   const protocol = String(capture.protocol || '').toUpperCase();
   if (protocol !== 'UNKNOWN' && SUPPORTED_CAPTURE_PROTOCOLS.includes(protocol)) {
-    return { kind: 'protocol', protocol, code: capture.code, bits: capture.bits, repeat: protocolMinRepeat(protocol) };
+    // A capture can decode with a different bit count than the library entry
+    // for the same code (e.g. Sony SIRC 12 vs 15 vs 20 with zero address bits).
+    // Sending the wrong bit count makes TVs ignore it, so when the code matches
+    // a library button, use that button's bit count.
+    const match = findCaptureMatches(capture)[0];
+    const bits = match?.button?.payload?.bits || capture.bits;
+    return { kind: 'protocol', protocol, code: capture.code, bits, repeat: protocolMinRepeat(protocol) };
   }
   return { kind: 'raw', carrierKhz: capture.carrierKhz || 38, timings: capture.timings, repeat: 0 };
 }
@@ -1343,6 +1354,7 @@ function handleCapture(capture) {
       $('newButtonName').value = matches[0].button.label;
     }
     $('learnSaveButton').disabled = false;
+    $('learnReplayButton').classList.remove('hidden');
   }
 
   log(`Captured ${capture.protocol} ${capture.code} (${capture.bits} bits).`);
@@ -1458,6 +1470,10 @@ $('learnStartButton').addEventListener('click', () => {
   setListeningStatus('learn');
 });
 $('learnConnectButton').addEventListener('click', connect);
+$('learnReplayButton').addEventListener('click', () => {
+  if (!learnModalState?.capture) return;
+  sendPayload({ label: 'Test send', action: 'test_send', payload: capturePayload(learnModalState.capture) });
+});
 $('learnCancelButton').addEventListener('click', closeLearnModal);
 $('learnModal').addEventListener('click', (event) => {
   if (event.target === $('learnModal')) closeLearnModal();
